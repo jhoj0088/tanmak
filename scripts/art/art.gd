@@ -669,9 +669,9 @@ static func draw_virus(ci: CanvasItem, pos: Vector2, t: float, s: float, flash :
 ## 박테리오파지 T4 (2챕터 보스): 달 착륙선처럼 생긴 바이러스
 static func draw_phage(ci: CanvasItem, pos: Vector2, t: float, s: float, flash := 0.0, alpha := 1.0, mood := 0) -> void:
 	var wf := flash > 0.0
-	var head := _c(Color(0.3, 0.75, 0.7), wf, alpha)
-	var head2 := _c(Color(0.5, 0.95, 0.85), wf, alpha)
-	var dark := _c(Color(0.12, 0.3, 0.32), wf, alpha)
+	var head := _c(Color(0.25, 0.58, 0.38), wf, alpha)   # 초상처럼 초록 정이십면체
+	var head2 := _c(Color(0.45, 0.78, 0.5), wf, alpha)
+	var dark := _c(Color(0.45, 0.48, 0.52), wf, alpha)
 	var metal := _c(Color(0.7, 0.75, 0.8), wf, alpha)
 	var led := _c(Color(1.0, 0.25, 0.3) if mood == 0 else Color(0.5, 1.0, 0.6), wf, alpha)
 	var bob := sin(t * 2.0) * 4.0
@@ -807,7 +807,7 @@ static func draw_lens_teacher(ci: CanvasItem, pos: Vector2, t: float, s: float, 
 	var coat := _c(Color(0.92, 0.94, 0.98), wf, alpha)
 	var coat2 := _c(Color(0.72, 0.76, 0.85), wf, alpha)
 	var skin := _c(Color(1.0, 0.87, 0.74), wf, alpha)
-	var hair := _c(Color(0.25, 0.22, 0.25), wf, alpha)
+	var hair := _c(Color(0.5, 0.32, 0.18), wf, alpha)   # 초상처럼 밝은 갈색 머리
 	var black := _c(Color(0.06, 0.06, 0.1), wf, alpha)
 	var glass := _c(Color(0.55, 0.85, 1.0, 0.55), wf, alpha)
 	var shine := _c(Color(1, 1, 1, 0.9), wf, alpha)
@@ -831,11 +831,13 @@ static func draw_lens_teacher(ci: CanvasItem, pos: Vector2, t: float, s: float, 
 	var head := Vector2(0, -34 + nod)
 	ci.draw_circle(head, 34, skin)
 	ci.draw_colored_polygon(PackedVector2Array([head + Vector2(-36, -6), head + Vector2(-30, -36), head + Vector2(0, -44), head + Vector2(30, -36), head + Vector2(36, -6), head + Vector2(20, -22), head + Vector2(-20, -22)]), hair)
+	ci.draw_colored_polygon(PackedVector2Array([head + Vector2(-26, -26), head + Vector2(-4, -40), head + Vector2(14, -24), head + Vector2(-2, -30)]), hair)
+	ci.draw_line(head + Vector2(-16, -36), head + Vector2(8, -40), _c(Color(0.72, 0.5, 0.3), wf, alpha), 4)
 	# 안경 (과장되게 큰 렌즈)
 	for side in [-1.0, 1.0]:
 		var c: Vector2 = head + Vector2(17 * side, 2)
 		ci.draw_circle(c, 15, glass)
-		ci.draw_arc(c, 15, 0, TAU, 20, black, 3)
+		ci.draw_arc(c, 15, 0, TAU, 20, _c(Color(0.7, 0.55, 0.3), wf, alpha), 5)   # 금속테
 		if mood == 1:
 			ci.draw_arc(c + Vector2(0, 2), 6, PI + 0.3, TAU - 0.3, 8, black, 2.5)
 		else:
@@ -878,7 +880,7 @@ static func _person(ci: CanvasItem, body: Color, body2: Color, skin: Color, hair
 static func draw_jut(ci: CanvasItem, pos: Vector2, t: float, s: float, flash := 0.0, alpha := 1.0, mood := 0) -> void:
 	var wf := flash > 0.0
 	var suit := _c(Color(0.12, 0.2, 0.45), wf, alpha)
-	var stripe := _c(Color(0.95, 0.95, 1.0), wf, alpha)
+	var stripe := _c(Color(0.45, 0.72, 1.0), wf, alpha)   # 초상처럼 하늘색 줄
 	var skin := _c(Color(0.98, 0.82, 0.68), wf, alpha)
 	var hair := _c(Color(0.12, 0.1, 0.1), wf, alpha)
 	var black := _c(Color(0.06, 0.06, 0.1), wf, alpha)
@@ -888,10 +890,10 @@ static func draw_jut(ci: CanvasItem, pos: Vector2, t: float, s: float, flash := 
 	var sw := sin(t * 1.2) * 0.35
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(54, 62), Vector2(54, 62) + Vector2(150, 40).rotated(sw), Vector2(54, 62) + Vector2(120, 110).rotated(sw)]), _c(Color(1, 1, 0.7, 0.22), wf, alpha))
 	var head := _person(ci, suit, stripe, skin, hair, black, mood, t)
-	# 안경
-	ci.draw_arc(head + Vector2(-13, 2), 9, 0, TAU, 16, black, 2.5)
-	ci.draw_arc(head + Vector2(13, 2), 9, 0, TAU, 16, black, 2.5)
-	ci.draw_line(head + Vector2(-4, 1), head + Vector2(4, 1), black, 2.5)
+	# 안경 (초상처럼 가는 각진 테)
+	ci.draw_rect(Rect2(head + Vector2(-24, -4), Vector2(20, 13)), black, false, 4)
+	ci.draw_rect(Rect2(head + Vector2(4, -4), Vector2(20, 13)), black, false, 4)
+	ci.draw_line(head + Vector2(-4, 1), head + Vector2(4, 1), black, 4)
 	ci.draw_line(head + Vector2(-22, 0), head + Vector2(-32, -4), black, 2)
 	ci.draw_line(head + Vector2(22, 0), head + Vector2(32, -4), black, 2)
 	ci.draw_line(head + Vector2(-17, -2), head + Vector2(-10, -1), _c(Color(1, 1, 1, 0.6), wf, alpha), 1.5)
@@ -1014,10 +1016,10 @@ static func draw_core(ci: CanvasItem, pos: Vector2, t: float, s: float, flash :=
 ## 교장: 최종 보스. link = 코어에 이어진 정도 (1 = 조종당하는 중). 실존 인물과 무관한 가상의 캐릭터.
 static func draw_principal(ci: CanvasItem, pos: Vector2, t: float, s: float, flash := 0.0, alpha := 1.0, mood := 0, link := 0.0) -> void:
 	var wf := flash > 0.0
-	var suit := _c(Color(0.16, 0.17, 0.24), wf, alpha)
-	var suit2 := _c(Color(0.3, 0.32, 0.42), wf, alpha)
-	var skin := _c(Color(0.98, 0.84, 0.72), wf, alpha)
-	var hair := _c(Color(0.75, 0.76, 0.8), wf, alpha)
+	var suit := _c(Color(0.13, 0.2, 0.42), wf, alpha)   # 초상처럼 남색 정장
+	var suit2 := _c(Color(0.25, 0.35, 0.6), wf, alpha)
+	var skin := _c(Color(0.96, 0.8, 0.64), wf, alpha)
+	var hair := _c(Color(0.1, 0.1, 0.14), wf, alpha)    # 검은 머리, 옆머리만 희끗
 	var black := _c(Color(0.06, 0.06, 0.1), wf, alpha)
 	var gold := _c(Color(1.0, 0.8, 0.25), wf, alpha)
 	var cyan := _c(Color(0.3, 0.95, 1.0, 0.8 * link), wf, alpha)
@@ -1028,19 +1030,28 @@ static func draw_principal(ci: CanvasItem, pos: Vector2, t: float, s: float, fla
 			ci.draw_line(Vector2(x, -150), Vector2(x * 0.3, -70 + sin(t * 3.0 + i) * 4.0), cyan, 2)
 	var head := _person(ci, suit, suit2, skin, hair, black, mood, t)
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(-12, 6), Vector2(12, 6), Vector2(0, 44)]), _c(Color(0.95, 0.95, 0.98), wf, alpha))
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(-5, 10), Vector2(5, 10), Vector2(3, 36), Vector2(0, 42), Vector2(-3, 36)]), _c(Color(0.7, 0.1, 0.15), wf, alpha))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-6, 10), Vector2(6, 10), Vector2(4, 36), Vector2(0, 42), Vector2(-4, 36)]), _c(Color(0.25, 0.55, 0.95), wf, alpha))
 	ci.draw_circle(Vector2(-22, 26), 5, gold)
-	# 안경
-	ci.draw_rect(Rect2(head.x - 24, head.y - 6, 20, 14), black, false, 2)
-	ci.draw_rect(Rect2(head.x + 4, head.y - 6, 20, 14), black, false, 2)
-	ci.draw_line(head + Vector2(-4, 0), head + Vector2(4, 0), black, 2)
+	# 희끗한 옆머리와 위로 솟은 앞머리
+	var grey := _c(Color(0.78, 0.8, 0.85), wf, alpha)
+	ci.draw_rect(Rect2(head + Vector2(-35, -14), Vector2(7, 14)), grey)
+	ci.draw_rect(Rect2(head + Vector2(28, -14), Vector2(7, 14)), grey)
+	ci.draw_colored_polygon(PackedVector2Array([head + Vector2(-10, -40), head + Vector2(4, -52), head + Vector2(22, -44), head + Vector2(12, -36)]), hair)
+	# 콧수염
+	ci.draw_colored_polygon(PackedVector2Array([head + Vector2(-14, 14), head + Vector2(0, 10), head + Vector2(14, 14), head + Vector2(10, 18), head + Vector2(0, 15), head + Vector2(-10, 18)]), grey)
+	# 안경 (굵은 각진 테)
+	ci.draw_rect(Rect2(head.x - 25, head.y - 6, 21, 15), _c(Color(0.75, 0.88, 1.0, 0.3), wf, alpha))
+	ci.draw_rect(Rect2(head.x + 4, head.y - 6, 21, 15), _c(Color(0.75, 0.88, 1.0, 0.3), wf, alpha))
+	ci.draw_rect(Rect2(head.x - 25, head.y - 6, 21, 15), black, false, 4)
+	ci.draw_rect(Rect2(head.x + 4, head.y - 6, 21, 15), black, false, 4)
+	ci.draw_line(head + Vector2(-4, 0), head + Vector2(4, 0), black, 4)
 	if link > 0.5 and mood == 0:
 		ci.draw_circle(head + Vector2(-13, 2), 3, cyan)
 		ci.draw_circle(head + Vector2(13, 2), 3, cyan)
 	# 상장
-	ci.draw_rect(Rect2(46, 30, 30, 40), _c(Color(0.98, 0.95, 0.8), wf, alpha))
-	ci.draw_rect(Rect2(46, 30, 30, 40), gold, false, 2)
-	ci.draw_circle(Vector2(61, 58), 5, _c(Color(0.9, 0.15, 0.2), wf, alpha))
+	ci.draw_rect(Rect2(46, 30, 32, 40), _c(Color(0.97, 0.97, 0.95), wf, alpha))
+	for k in 3:
+		ci.draw_line(Vector2(52, 40 + k * 9), Vector2(72, 40 + k * 9), _c(Color(0.45, 0.5, 0.6), wf, alpha), 3)
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
@@ -1220,36 +1231,83 @@ static func draw_frog(ci: CanvasItem, pos: Vector2, t: float, s: float, flash :=
 
 ## 천문 선생 (5장 보스): 안경, 별 무늬 바람막이, 완주 메달, 스포츠 시계. 마른 근육질 체형.
 static func draw_astro(ci: CanvasItem, pos: Vector2, t: float, s: float, flash := 0.0, alpha := 1.0, mood := 0) -> void:
+	# 초상(art/battle_ui/portraits/astro.png)과 같은 모습: 옆가르마 검은 머리, 각진 안경,
+	# 파란 집업 트레이닝 재킷(어깨는 밝은 파랑, 흰 지퍼), 파란 끈의 동메달, 손목의 스포츠 시계.
+	# 전투 화면은 절반 해상도로 그려지므로 선은 6 이상으로 굵게 쓴다.
 	var wf := flash > 0.0
-	var jacket := _c(Color(0.12, 0.16, 0.36), wf, alpha)
-	var zip := _c(Color(0.85, 0.88, 0.95), wf, alpha)
-	var skin := _c(Color(0.92, 0.74, 0.58), wf, alpha)
-	var hair := _c(Color(0.1, 0.09, 0.1), wf, alpha)
+	var jacket := _c(Color(0.11, 0.2, 0.46), wf, alpha)
+	var panel := _c(Color(0.22, 0.42, 0.78), wf, alpha)
+	var zip := _c(Color(0.86, 0.9, 0.97), wf, alpha)
+	var skin := _c(Color(0.95, 0.78, 0.62), wf, alpha)
+	var skin_d := _c(Color(0.8, 0.6, 0.47), wf, alpha)
+	var hair := _c(Color(0.1, 0.12, 0.2), wf, alpha)
+	var hair_hi := _c(Color(0.3, 0.38, 0.6), wf, alpha)
 	var black := _c(Color(0.05, 0.05, 0.08), wf, alpha)
-	var gold := _c(Color(1.0, 0.8, 0.25), wf, alpha)
-	var star_c := _c(Color(1.0, 0.95, 0.6), wf, alpha)
+	var lens := _c(Color(0.75, 0.88, 1.0, 0.35), wf, alpha)
+	var ribbon := _c(Color(0.35, 0.65, 0.95), wf, alpha)
+	var bronze := _c(Color(0.8, 0.5, 0.3), wf, alpha)
+	var bronze_d := _c(Color(0.55, 0.32, 0.18), wf, alpha)
+	var star_c := _c(Color(1.0, 0.9, 0.55), wf, alpha)
 	var bob := sin(t * 5.0) * 2.0 if mood == 0 else sin(t * 1.5) * 1.0
-	ci.draw_set_transform(pos + Vector2(0, bob * s - 10.0 * s), 0.0, Vector2(s * 0.86, s * 1.1))
-	var head := _person(ci, jacket, zip, skin, hair, black, mood, t)
-	# 바람막이의 별 무늬
-	for i in 6:
-		var q := Vector2(-26 + (i % 3) * 22, 30 + (i / 3) * 34)
-		ci.draw_circle(q, 2.0, star_c)
-	# 완주 메달
-	ci.draw_line(Vector2(-12, 6), Vector2(0, 34), _c(Color(0.85, 0.2, 0.25), wf, alpha), 3)
-	ci.draw_line(Vector2(12, 6), Vector2(0, 34), _c(Color(0.2, 0.35, 0.85), wf, alpha), 3)
-	ci.draw_circle(Vector2(0, 40), 8, gold)
-	ci.draw_circle(Vector2(0, 40), 4, _c(Color(0.85, 0.65, 0.15), wf, alpha))
-	# 스포츠 시계
-	ci.draw_rect(Rect2(48, 56, 12, 9), black)
-	ci.draw_rect(Rect2(50, 58, 8, 5), _c(Color(0.3, 1.0, 0.6, 0.6 + 0.4 * sin(t * 4.0)), wf, alpha))
-	# 안경 (각진 테)
-	ci.draw_rect(Rect2(head + Vector2(-23, -6), Vector2(18, 14)), black, false, 2.5)
-	ci.draw_rect(Rect2(head + Vector2(5, -6), Vector2(18, 14)), black, false, 2.5)
-	ci.draw_line(head + Vector2(-5, 0), head + Vector2(5, 0), black, 2.5)
-	ci.draw_line(head + Vector2(-20, -3), head + Vector2(-14, -3), _c(Color(1, 1, 1, 0.6), wf, alpha), 1.5)
-	# 짧게 자른 머리 위 별 모양 머리핀
-	star_shape(ci, head + Vector2(18, -34), 6.0, star_c)
+	ci.draw_set_transform(pos + Vector2(0, bob * s - 10.0 * s), 0.0, Vector2(s * 0.9, s * 1.08))
+	# 몸통: 트레이닝 재킷
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-44, 100), Vector2(-40, 8), Vector2(40, 8), Vector2(44, 100)]), jacket)
+	# 어깨의 밝은 파랑 패널
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-40, 8), Vector2(-14, 8), Vector2(-30, 40), Vector2(-42, 40)]), panel)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(40, 8), Vector2(14, 8), Vector2(30, 40), Vector2(42, 40)]), panel)
+	# 팔
+	ci.draw_line(Vector2(-38, 22), Vector2(-56, 64), jacket, 16)
+	ci.draw_line(Vector2(38, 22), Vector2(24, 50), jacket, 16)   # 오른팔은 메달을 쥐러 가슴께로
+	ci.draw_line(Vector2(-40, 26), Vector2(-52, 52), panel, 6)
+	ci.draw_circle(Vector2(-56, 66), 8, skin)
+	ci.draw_circle(Vector2(16, 50), 9, skin)
+	# 흰 지퍼와 세운 옷깃
+	ci.draw_line(Vector2(0, 8), Vector2(0, 100), zip, 5)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-20, 0), Vector2(-4, 4), Vector2(-6, 16), Vector2(-24, 12)]), jacket)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(20, 0), Vector2(4, 4), Vector2(6, 16), Vector2(24, 12)]), jacket)
+	# 재킷의 작은 별 반짝이
+	star_shape(ci, Vector2(-26, 70), 6.0, star_c)
+	star_shape(ci, Vector2(30, 82), 5.0, star_c)
+	# 파란 끈 동메달 (손에 쥔 채)
+	ci.draw_line(Vector2(-14, 4), Vector2(6, 44), ribbon, 7)
+	ci.draw_line(Vector2(14, 4), Vector2(8, 44), ribbon, 7)
+	ci.draw_circle(Vector2(8, 54), 13, bronze)
+	ci.draw_circle(Vector2(8, 54), 7, bronze_d)
+	ci.draw_circle(Vector2(5, 50), 3, _c(Color(1.0, 0.8, 0.6), wf, alpha))
+	# 왼손목 스포츠 시계
+	ci.draw_rect(Rect2(-66, 50, 20, 12), black)
+	ci.draw_rect(Rect2(-62, 52, 12, 8), _c(Color(0.3, 1.0, 0.6, 0.6 + 0.4 * sin(t * 4.0)), wf, alpha))
+	# 머리
+	var head := Vector2(0, -34 + sin(t * 1.5) * 1.5)
+	ci.draw_rect(Rect2(head + Vector2(-10, 22), Vector2(20, 14)), skin_d)   # 목
+	ci.draw_circle(head, 32, skin)
+	ci.draw_circle(head + Vector2(-32, 4), 6, skin)   # 귀
+	ci.draw_circle(head + Vector2(32, 4), 6, skin)
+	# 옆가르마 머리: 왼쪽에서 오른쪽으로 넘긴 앞머리
+	ci.draw_colored_polygon(PackedVector2Array([
+		head + Vector2(-36, 2), head + Vector2(-34, -26), head + Vector2(-16, -42), head + Vector2(14, -44),
+		head + Vector2(34, -30), head + Vector2(37, -2), head + Vector2(30, -12), head + Vector2(24, -18),
+		head + Vector2(4, -14), head + Vector2(-14, -20), head + Vector2(-26, -12)]), hair)
+	ci.draw_line(head + Vector2(-14, -36), head + Vector2(16, -38), hair_hi, 5)
+	ci.draw_line(head + Vector2(-20, -30), head + Vector2(-26, -16), hair_hi, 4)
+	# 눈썹과 눈
+	ci.draw_line(head + Vector2(-22, -6), head + Vector2(-8, -5), black, 5)
+	ci.draw_line(head + Vector2(22, -6), head + Vector2(8, -5), black, 5)
+	if mood == 1:
+		ci.draw_arc(head + Vector2(-14, 5), 5, PI + 0.3, TAU - 0.3, 8, black, 4)
+		ci.draw_arc(head + Vector2(14, 5), 5, PI + 0.3, TAU - 0.3, 8, black, 4)
+		ci.draw_arc(head + Vector2(0, 16), 7, 0.2, PI - 0.2, 8, black, 4)
+	else:
+		ci.draw_rect(Rect2(head + Vector2(-18, 2), Vector2(8, 6)), black)
+		ci.draw_rect(Rect2(head + Vector2(10, 2), Vector2(8, 6)), black)
+		ci.draw_line(head + Vector2(-7, 20), head + Vector2(7, 20), black, 4)
+	# 각진 안경: 굵은 테, 옅은 렌즈, 반사광
+	for sx in [-1, 1]:
+		var r := Rect2(head + Vector2(-26 if sx < 0 else 4, -4), Vector2(22, 16))
+		ci.draw_rect(r, lens)
+		ci.draw_rect(r, black, false, 4.0)
+	ci.draw_line(head + Vector2(-4, 0), head + Vector2(4, 0), black, 4)
+	ci.draw_line(head + Vector2(-21, 0), head + Vector2(-15, 0), _c(Color(1, 1, 1, 0.8), wf, alpha), 3)
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 

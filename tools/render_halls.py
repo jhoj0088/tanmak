@@ -1728,6 +1728,29 @@ def render_room(rid, info):
     return p.img
 
 
+# 키 큰 물건 (overworld.gd 의 _draw_tall_over 와 같은 글자): 주인공이 뒤로 지나가면 물건만 주인공 위에 다시 그린다
+TALL_FUNCS = ["pillar", "vending", "plant", "bookshelf", "lockers", "trophy", "purifier", "washer", "printer3d", "laser_cutter", "goal"]
+
+
+def over_layer(fn, *args):
+    """키 큰 물건만 남긴 투명 그림 (<id>_over.png). 그림자는 빼고, 물건이 있을 때와 없을 때를 비교해 물건 픽셀만 남긴다"""
+    g = globals()
+    keep = {k: g[k] for k in TALL_FUNCS + ["shadow"]}
+    try:
+        g["shadow"] = lambda *a, **k: None
+        with_obj = np.asarray(fn(*args).convert("RGB")).astype(np.int16)
+        for k in TALL_FUNCS:
+            g[k] = lambda *a, **k: None
+        without = np.asarray(fn(*args).convert("RGB")).astype(np.int16)
+    finally:
+        g.update(keep)
+    mask = np.abs(with_obj - without).sum(axis=2) > 6
+    rgba = np.zeros(with_obj.shape[:2] + (4,), np.uint8)
+    rgba[..., :3] = with_obj.astype(np.uint8)
+    rgba[..., 3] = mask * 255
+    return Image.fromarray(rgba, "RGBA")
+
+
 def main():
     halls = json.load(open(os.path.join(HERE, "halls.json")))
     plan = halls.pop("_plan")
@@ -1737,12 +1760,14 @@ def main():
         img = render(hid, info, plan)
         path = os.path.join(OUT, hid + ".png")
         img.save(path, optimize=True)
+        over_layer(render, hid, info, plan).save(os.path.join(OUT, hid + "_over.png"), optimize=True)
         print(hid, img.size, os.path.getsize(path) // 1024, "KB")
     rout = os.path.join(ROOT, "assets", "rooms")
     os.makedirs(rout, exist_ok=True)
     for rid, info in rooms.items():
         img = render_room(rid, info)
         img.save(os.path.join(rout, rid + ".png"), optimize=True)
+        over_layer(render_room, rid, info).save(os.path.join(rout, rid + "_over.png"), optimize=True)
     print("rooms:", len(rooms))
 
 

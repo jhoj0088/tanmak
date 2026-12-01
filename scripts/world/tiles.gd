@@ -162,6 +162,9 @@ static func school_wall(ci: CanvasItem, r: Rect2) -> void:
 
 static func draw_school(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, style: String, t: float) -> void:
 	var p := r.position
+	if style == "roof" and "uoMVKkN".contains(c):
+		roof_prop(ci, c, r, tx, ty, t)
+		return
 	match c:
 		"#":
 			if style != "roof":
@@ -709,6 +712,83 @@ static func draw_forest(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, t
 			star(ci, p + Vector2(16, 16), 8.0 + sin(t * 4.0) * 1.5, Color(1, 0.9, 0.2), t)
 		_:
 			forest_grass(ci, r, tx, ty)
+
+
+## 옥상 천문대 (사진: 옥상 관측소). 둥근 철판 지붕의 관측실, 흰 받침의 큰 검정 반사망원경,
+## 검정 기둥 위 빨간 굴절망원경, 모니터를 올린 스테인리스 카트, 원목 장과 흰 냉장고, 실외기.
+static func roof_prop(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, t: float) -> void:
+	var p := r.position
+	if c != "u":
+		school_floor(ci, r, tx, ty, "roof")
+	var black := Color("1b1d22")
+	var steel := Color("b9bec6")
+	match c:
+		"u":
+			if ty <= 1:
+				# 반원형 철판 지붕: 은색 골판, 세로 골, 아래 처마
+				ci.draw_rect(r, Color("d9dde2"))
+				for i in 4:
+					ci.draw_line(p + Vector2(4 + i * 8, 0), p + Vector2(4 + i * 8, 26), Color("aeb4bc"), 1)
+				ci.draw_rect(Rect2(p, Vector2(32, 4)), Color("eef1f4"))
+				ci.draw_rect(Rect2(p + Vector2(0, 26), Vector2(32, 6)), Color("5b6068"))
+			else:
+				# 관측실 벽: 옅은 회색 판넬
+				ci.draw_rect(r, Color("c9ccc4"))
+				ci.draw_line(p + Vector2(0, 0.5), p + Vector2(32, 0.5), Color("8d918a"), 1)
+				ci.draw_line(p + Vector2(15.5, 0), p + Vector2(15.5, 32), Color("b3b6ae"), 1)
+				ci.draw_rect(Rect2(p + Vector2(0, 28), Vector2(32, 4)), Color("6f736c"))
+		"o":
+			# 실외기: 아이보리 상자 + 둥근 팬 망
+			ci.draw_rect(Rect2(p + Vector2(2, 2), Vector2(28, 26)), Color("e3dfd2"))
+			ci.draw_rect(Rect2(p + Vector2(2, 24), Vector2(28, 4)), Color("b8b3a4"))
+			ci.draw_circle(p + Vector2(16, 13), 9, Color("8f8b80"))
+			ci.draw_arc(p + Vector2(16, 13), 9, 0, TAU, 16, Color("5f5b52"), 1.5)
+			var a := t * 6.0 + tx
+			for i in 3:
+				ci.draw_line(p + Vector2(16, 13), p + Vector2(16, 13) + Vector2.RIGHT.rotated(a + i * TAU / 3.0) * 7.0, Color("3f3c36"), 2)
+		"M":
+			# 큰 반사망원경: 흰 받침 + 검정 경통 (하늘을 향해 비스듬히)
+			ci.draw_rect(Rect2(p + Vector2(4, 12), Vector2(24, 18)), Color("eceef0"))
+			ci.draw_rect(Rect2(p + Vector2(4, 26), Vector2(24, 4)), Color("a9adb3"))
+			ci.draw_rect(Rect2(p + Vector2(9, 16), Vector2(10, 4)), Color("d23a3a"))
+			ci.draw_rect(Rect2(p + Vector2(12, 2), Vector2(8, 12)), black)
+			ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -14), p + Vector2(10, -28), p + Vector2(30, -8), p + Vector2(16, 6)]), black)
+			ci.draw_circle(p + Vector2(23, -1), 8, Color("2b2e35"))
+			ci.draw_arc(p + Vector2(23, -1), 8, 0, TAU, 14, Color("5a5f69"), 1.5)
+			ci.draw_line(p + Vector2(-2, -18), p + Vector2(10, -30), Color("f4f4f4"), 4)   # 흰 보조 망원경
+			ci.draw_rect(Rect2(p + Vector2(25, -4), Vector2(3, 3)), Color("e04848"))
+		"V":
+			# 빨간 굴절망원경: 검정 기둥 위에 가로로
+			ci.draw_rect(Rect2(p + Vector2(13, 4), Vector2(6, 26)), black)
+			ci.draw_rect(Rect2(p + Vector2(8, 27), Vector2(16, 3)), black)
+			ci.draw_rect(Rect2(p + Vector2(-6, -10), Vector2(36, 12)), Color("c8282e"))
+			ci.draw_rect(Rect2(p + Vector2(-6, -10), Vector2(36, 3)), Color("e85a5a"))
+			ci.draw_rect(Rect2(p + Vector2(26, -11), Vector2(6, 14)), black)
+			ci.draw_rect(Rect2(p + Vector2(-10, -7), Vector2(5, 6)), black)
+			ci.draw_rect(Rect2(p + Vector2(20, 6), Vector2(8, 10)), Color("f2c41e"))   # 노란 컨트롤러
+		"K":
+			# 스테인리스 카트 위 모니터
+			ci.draw_rect(Rect2(p + Vector2(1, 12), Vector2(30, 4)), steel)
+			ci.draw_rect(Rect2(p + Vector2(2, 16), Vector2(2, 14)), Color("8a9099"))
+			ci.draw_rect(Rect2(p + Vector2(28, 16), Vector2(2, 14)), Color("8a9099"))
+			ci.draw_rect(Rect2(p + Vector2(2, 24), Vector2(28, 2)), Color("8a9099"))
+			ci.draw_rect(Rect2(p + Vector2(6, -8), Vector2(20, 16)), black)
+			ci.draw_rect(Rect2(p + Vector2(8, -6), Vector2(16, 11)), Color(0.2, 0.35, 0.55, 0.7 + 0.2 * sin(t * 2.0)))
+			ci.draw_rect(Rect2(p + Vector2(14, 8), Vector2(4, 4)), black)
+		"k":
+			# 원목 장 (두 짝 문)
+			ci.draw_rect(Rect2(p + Vector2(1, -8), Vector2(30, 38)), Color("a8784a"))
+			ci.draw_rect(Rect2(p + Vector2(1, -8), Vector2(30, 3)), Color("c4945e"))
+			ci.draw_line(p + Vector2(16, -5), p + Vector2(16, 30), Color("7a522e"), 1)
+			ci.draw_rect(Rect2(p + Vector2(12, 8), Vector2(2, 6)), Color("e0d6c4"))
+			ci.draw_rect(Rect2(p + Vector2(18, 8), Vector2(2, 6)), Color("e0d6c4"))
+		"N":
+			# 흰 냉장고
+			ci.draw_rect(Rect2(p + Vector2(4, -18), Vector2(24, 48)), Color("eef0f2"))
+			ci.draw_rect(Rect2(p + Vector2(24, -18), Vector2(4, 48)), Color("c9cdd2"))
+			ci.draw_line(p + Vector2(4, 0), p + Vector2(28, 0), Color("aab0b8"), 1)
+			ci.draw_rect(Rect2(p + Vector2(7, -10), Vector2(2, 7)), Color("8a9099"))
+			ci.draw_rect(Rect2(p + Vector2(7, 4), Vector2(2, 9)), Color("8a9099"))
 
 
 ## 플레이어보다 위에 그려지는 부분 (나무의 잎)

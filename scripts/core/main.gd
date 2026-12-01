@@ -82,7 +82,13 @@ func _ready() -> void:
 		if a.begins_with("room="):
 			# room=f5_hall 또는 room=f5_hall@from_math (스폰 이름까지)
 			var parts := a.substr(5).split("@")
-			_load_room(parts[0], parts[1] if parts.size() > 1 else "")
+			if parts.size() > 1 and parts[1].contains(","):
+				# room=f5_hall@84,30 : 칸 좌표에 바로 세운다
+				var xy := parts[1].split(",")
+				_load_room(parts[0], "")
+				world.player.position = world.feet_of(int(xy[0]), int(xy[1]))
+			else:
+				_load_room(parts[0], parts[1] if parts.size() > 1 else "")
 			fade_to(0.0, 0.3)
 			return
 		if a.begins_with("cutscene="):

@@ -30,6 +30,7 @@ var cooldown := 0.0
 var t := 0.0
 var inside := {}
 var bg: Texture2D = null      # 미리 그린 배경 그림 (tools/render_halls.py 가 그린 assets/halls/*.png, assets/rooms/*.png). 있으면 타일 대신 이 그림을 깐다
+var bg_over: Texture2D = null # 키 큰 물건만 남긴 투명 그림 (<bg>_over.png). 주인공이 물건 뒤로 지나갈 때 이것만 위에 얹는다
 var bg_oy := 0                # 그림 위쪽 여백 (맨 윗줄 벽 면이 맵 위로 올라가는 만큼)
 ## 배경 그림에 이미 그려 둔 글자. 여기 없는 글자(움직이는 것: 별자리판, 노래방 기계)는 그림 위에 타일로 따로 그린다
 const BAKED := "#.=wbBjNFECuLQKAJpvSofgPls*_x^andTkcimZeWhtGz"
@@ -49,6 +50,9 @@ func _ready() -> void:
 	if data.has("bg") and ResourceLoader.exists(data["bg"]):
 		bg = load(data["bg"])
 		bg_oy = int(data.get("bg_oy", 0))
+		var over_path: String = String(data["bg"]).replace(".png", "_over.png")
+		if ResourceLoader.exists(over_path):
+			bg_over = load(over_path)
 
 	entities = Node2D.new()
 	entities.y_sort_enabled = true
@@ -386,7 +390,8 @@ func _draw_bg(vr: Rect2i) -> void:
 
 ## 미리 그린 그림에서 키 큰 물건(기둥·자판기·화분)은 주인공이 그 뒤에 있을 때 주인공 위에 다시 그린다
 func _draw_tall_over(ci: CanvasItem) -> void:
-	if bg == null or player == null:
+	# 배경 그림을 통째로 오려 얹으면 바닥 타일까지 주인공 위에 덮이므로, 물건만 있는 bg_over 를 쓴다
+	if bg_over == null or player == null:
 		return
 	var pf: Vector2 = player.position
 	var ptx := int(pf.x / TILE)
@@ -396,7 +401,7 @@ func _draw_tall_over(ci: CanvasItem) -> void:
 			var c: String = grid[ty][tx]
 			if c in "JvpkLAQWmZG" and pf.y < ty * TILE + 18:
 				var r := Rect2(tx * TILE + 2, ty * TILE - 58, TILE - 4, 58 + 26)
-				ci.draw_texture_rect_region(bg, r, Rect2(r.position + Vector2(0, bg_oy), r.size))
+				ci.draw_texture_rect_region(bg_over, r, Rect2(r.position + Vector2(0, bg_oy), r.size))
 
 
 ## 옥상의 밤하늘 (방 데이터 "sky": true)
@@ -448,9 +453,16 @@ func _draw_labels() -> void:
 				var above: bool = doors[c].get("label_below", false) == false
 				var py := (ty * TILE - (58.0 if bg else 15.0)) if above else ty * TILE + (TILE + 1.0 if not bg else 15.0)
 				var pr := Rect2(cx - tw / 2.0, py, tw, 15)
-				draw_rect(pr, P.PAPER)
-				draw_rect(pr, P.INLAY_900, false, 1)
-				draw_string(f, pr.position + Vector2(4, 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_INK_DAY)
+				if theme == "school" and floor_style != "roof":
+					# 학교 실 번호판 (사진): 남색 판 + 흰 글씨, 위쪽에 옅은 테
+					draw_rect(Rect2(pr.position + Vector2(1, 1), pr.size), Color(0, 0, 0, 0.35))
+					draw_rect(pr, Color("1f2f5c"))
+					draw_rect(Rect2(pr.position, Vector2(pr.size.x, 2)), Color("3c5394"))
+					draw_string(f, pr.position + Vector2(4, 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, Color("f4f6fb"))
+				else:
+					draw_rect(pr, P.PAPER)
+					draw_rect(pr, P.INLAY_900, false, 1)
+					draw_string(f, pr.position + Vector2(4, 12), label, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_INK_DAY)
 	# 칠판 글씨
 	var board: String = data.get("board_text", "")
 	if board != "":
