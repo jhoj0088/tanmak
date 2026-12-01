@@ -33,7 +33,7 @@ var note := ""
 var open_frame := 0
 var list: Array = []      # [[보이는 글자, 할 일], ...]
 
-const ROWS := 13
+const ROWS := 12      # 아래 쪽수 줄과 겹치지 않게
 
 
 func _ready() -> void:
