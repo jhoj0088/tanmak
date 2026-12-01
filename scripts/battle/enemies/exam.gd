@@ -71,7 +71,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* %s에 답이 전부 채워졌다. (자비 = 답안 제출)" % name
+		return "* %s에 답이 전부 채워졌다. (화해 = 답안 제출)" % name
 	return ["* 시험지가 OMR 칸을 깜빡인다.", "* 푼 문제: %d / 2" % solved, "* 대강의실에 시계 초침 소리만 울린다.", "* 시험지가 '서술형 감점'이라고 속삭였다."][randi() % 4]
 
 
@@ -92,7 +92,7 @@ func on_act(b, i: int) -> void:
 			await b.say(["* %s - 공격 4 방어 0" % name, "* 코어가 출제한 '완벽한' 시험. 지금까지 지나온 과목의 탄막이 섞여 나온다.", "* 두 문제를 맞히고 '자비'로 제출하면 통과."])
 		1:
 			if solved >= quiz.size():
-				await b.say(["* 문제를 다 풀었다. '자비'를 골라 제출하자."])
+				await b.say(["* 문제를 다 풀었다. '화해'를 골라 제출하자."])
 				return
 			await _ask(b)
 		2:
@@ -182,7 +182,8 @@ func _pattern(b, which: int, k: float, slot: int) -> void:
 		1:
 			# 생명: 터지는 플라스크
 			wait = 0.95 / k
-			Flask.toss(b, Color(0.5, 1.0, 0.7), 6, 95.0 * k)
+			for j in 1 + mini(b.level(), 1):
+				Flask.toss(b, Color(0.5, 1.0, 0.7), b.dense(6), 95.0 * k)
 		2:
 			# 물리: 예고 뒤에 쏘는 레이저 십자
 			wait = 0.85 / k
@@ -191,20 +192,24 @@ func _pattern(b, which: int, k: float, slot: int) -> void:
 				b.laser(Vector2(box.position.x - 30, b.soul.y), 0.0, 0.6, 0.2, 10, Color(1.0, 0.3, 0.35))
 			else:
 				b.laser(Vector2(b.soul.x, box.position.y - 30), PI / 2.0, 0.6, 0.2, 10, Color(1.0, 0.3, 0.35))
-			b.laser(Vector2(randf_range(box.position.x + 10, box.end.x - 10), box.position.y - 30), PI / 2.0, 0.6, 0.2, 10, Color(1.0, 0.6, 0.9))
+			for j in 1 + b.level():
+				b.laser(Vector2(randf_range(box.position.x + 10, box.end.x - 10), box.position.y - 30), PI / 2.0, 0.6, 0.2, 10, Color(1.0, 0.6, 0.9))
 			Snd.play("warn")
 		_:
 			# 한문: 줄지어 지나가는 한자
 			wait = 0.8 / k
 			wave += 1
 			var chars := "中間考査合格滿點"
-			var lane := randi() % 5
-			var y2 := box.position.y + 18 + lane * (box.size.y - 36) / 4.0
-			var ltr := wave % 2 == 0
-			for j in 4:
-				var x2: float = (box.position.x - 16 - j * 27) if ltr else (box.end.x + 16 + j * 27)
-				var g = b.add(Vector2(x2, y2), Vector2(120.0 * k * (1 if ltr else -1), 0), 9, Color(1.0, 0.92, 0.7), 2)
-				g.text = chars[(wave * 4 + j) % chars.length()]
+			# 세로로 긴 전장이라 줄이 여덟 개. 한 번에 두 줄(보통·어려움은 세 줄)이 서로 반대쪽에서 지나간다
+			var lanes := [0, 1, 2, 3, 4, 5, 6, 7]
+			lanes.shuffle()
+			for n in 2 + mini(b.level(), 1):
+				var y2: float = box.position.y + 18 + lanes[n] * (box.size.y - 36) / 7.0
+				var ltr: bool = (wave + n) % 2 == 0
+				for j in b.dense(4):
+					var x2: float = (box.position.x - 16 - j * 27) if ltr else (box.end.x + 16 + j * 27)
+					var g = b.add(Vector2(x2, y2), Vector2(120.0 * k * (1 if ltr else -1), 0), 9, Color(1.0, 0.92, 0.7), 2)
+					g.text = chars[(wave * 4 + j) % chars.length()]
 	if slot == 0:
 		pt = wait
 	else:

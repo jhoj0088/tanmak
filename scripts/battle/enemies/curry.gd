@@ -29,7 +29,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 카레 냄비가 뿌듯하게 김을 뿜는다. (자비를 베풀 수 있다)"
+		return "* 카레 냄비가 뿌듯하게 김을 뿜는다. (화해할 수 있다)"
 	return ["* 카레 냄비 속에서 감자가 헤엄친다.", "* '이번 주 급식표를 봤나? 월 카레, 화 카레, 수 카레...'", "* 카레 냄새가 갓 지은 밥 냄새와 섞였다. 배가 고프다.",
 			"* 맛있다고 한 횟수: %d / 2" % praised][randi() % 4]
 
@@ -84,14 +84,14 @@ func update_attack(b, delta: float) -> void:
 			drop.data["y"] = randf_range(box.position.y + 50, box.end.y - 20)
 			drop.fn = func(q, _d):
 				if q.pos.y >= q.data["y"]:
-					b.burst(q, 6, 80.0 * k, 4, Color(0.95, 0.6, 0.1), 0.5)
+					b.burst(q, b.dense(7), 80.0 * k, 4, Color(0.95, 0.6, 0.1), 0.5)
 		else:
 			b.add(Vector2(x, box.position.y - 10), Vector2(randf_range(-10, 10), 140.0 * k), 3, Color(1, 1, 0.95), 1)
 	else:
 		# 국자질: 냄비에서 포물선으로 퍼지는 카레
 		pt = 0.65 / k
 		var src: Vector2 = b.enemy_pos + Vector2(0, 30)
-		for j in 7:
+		for j in b.dense(9):
 			var bl = b.add(src, Vector2(randf_range(-150, 150), randf_range(-160, -60)) * k, 6, Color(0.95, 0.6, 0.1), 5)
 			bl.gravity = 260.0 * k
 

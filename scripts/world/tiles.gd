@@ -165,7 +165,7 @@ static func draw_school(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, s
 	match c:
 		"#":
 			if style != "roof":
-				ci.draw_rect(r, P.NIGHT_950)
+				ci.draw_rect(r, P.SHADE_800)
 		"r":
 			# 옥상 난간: 낮은 콘크리트 턱 + 쇠 난간
 			ci.draw_rect(Rect2(p + Vector2(0, 14), Vector2(32, 18)), P.GRANITE_700)

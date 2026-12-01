@@ -21,7 +21,7 @@ func intro() -> String:
 
 func flavor(b) -> String:
 	if spareable:
-		return "* 공집합은 처음으로 채워진 기분이다. (이름이 노랗게 빛난다: 자비를 베풀 수 있다)"
+		return "* 공집합은 처음으로 채워진 기분이다. (이름이 노랗게 빛난다: 화해할 수 있다)"
 	return ["* 공집합이 허전한 표정으로 서 있다.", "* 바람이 공집합을 그대로 통과했다.", "* 공집합은 자기 원소를 세어 보고 있다. 0개."][b.turn % 3]
 
 
@@ -57,11 +57,14 @@ func update_attack(b, delta: float) -> void:
 	pt -= delta
 	if pt <= 0.0:
 		pt = 0.75 if spareable else 0.42
-		var x := randf_range(b.box.position.x + 8, b.box.end.x - 8)
-		var bl = b.add(Vector2(x, b.box.position.y - 30), Vector2(0, randf_range(70, 105)), 9, Color(0.8, 0.95, 1.0), 3)
-		bl.data["x0"] = x
-		bl.data["ph"] = randf() * TAU
-		bl.fn = func(q, _d): q.pos.x = q.data["x0"] + sin(q.age * 3.0 + q.data["ph"]) * 18.0
+		# 첫 전투라 쉬움은 그대로 하나씩. 보통은 둘, 어려움은 셋씩 떨어지고 더 크게 흔들린다
+		for j in 1 + (0 if spareable else b.level()):
+			var x := randf_range(b.box.position.x + 8, b.box.end.x - 8)
+			var bl = b.add(Vector2(x, b.box.position.y - 30 - j * 24), Vector2(0, randf_range(70, 105)), 9, Color(0.8, 0.95, 1.0), 3)
+			bl.data["x0"] = x
+			bl.data["ph"] = randf() * TAU
+			bl.data["w"] = 18.0 + 8.0 * b.level()
+			bl.fn = func(q, _d): q.pos.x = q.data["x0"] + sin(q.age * 3.0 + q.data["ph"]) * q.data["w"]
 
 
 func kill_text() -> Array:

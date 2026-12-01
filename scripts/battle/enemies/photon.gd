@@ -28,7 +28,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 광자는 입자인 채로, 파동인 채로 편안해 보인다. (자비를 베풀 수 있다)"
+		return "* 광자는 입자인 채로, 파동인 채로 편안해 보인다. (화해할 수 있다)"
 	return ["* 광자가 어디에 있는지 정확히 말할 수 없다.", "* 광자가 박자에 맞춰 넘실거린다.", "* 광자는 자기가 점인지 물결인지 고민하고 있다."][randi() % 3]
 
 
@@ -89,9 +89,19 @@ func update_attack(b, _delta: float) -> void:
 				b.laser(Vector2(box.position.x - 30, b.soul.y), 0.0, b.beat_len(), 0.2, 10, Color(1.0, 0.95, 0.5))
 			else:
 				b.laser(Vector2(b.soul.x, box.position.y - 30), PI / 2.0, b.beat_len(), 0.2, 10, Color(1.0, 0.95, 0.5))
+			if b.level() >= 1:
+				# 보통부터: 아무 데나 세로 레이저가 하나 더 (어려움은 둘)
+				for j in b.level():
+					b.laser(Vector2(randf_range(box.position.x + 12, box.end.x - 12), box.position.y - 30), PI / 2.0, b.beat_len(), 0.2, 8, Color(1.0, 0.8, 0.4))
 			Snd.play("warn")
+		else:
+			# 레이저 사이 박자에도 짧은 파동이 지나간다 (입자이면서 파동)
+			_wave(b, 2 + b.level(), 112.0)
 	else:
-		_wave(b, 4, 112.0)
+		_wave(b, b.dense(5), 112.0)
+		if b.level() >= 1 and b.beat_i % 2 == 1:
+			# 보통부터: 겹치는 파동 (간섭)
+			_wave(b, 3, 96.0)
 
 
 ## 파동: 물결치며 지나가는 탄 줄
@@ -104,7 +114,8 @@ func _wave(b, n: int, speed: float) -> void:
 		var bl = b.add(Vector2(x, y0), Vector2(speed * (1 if from_left else -1), 0), 5, Color(0.6, 1.0, 0.9))
 		bl.data["y0"] = y0
 		bl.data["ph"] = j * 0.7
-		bl.fn = func(q, _d): q.pos.y = q.data["y0"] + sin(q.age * 7.0 + q.data["ph"]) * 18.0
+		bl.data["amp"] = 18.0 + 6.0 * b.level()
+		bl.fn = func(q, _d): q.pos.y = q.data["y0"] + sin(q.age * 7.0 + q.data["ph"]) * q.data["amp"]
 
 
 func kill_text() -> Array:

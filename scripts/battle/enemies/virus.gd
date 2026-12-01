@@ -12,6 +12,7 @@ var flask_t := 0.0
 
 func _init() -> void:
 	id = "virus"
+	sway = 0.0      # 여럿으로 갈라져 전장 너비에 늘어서므로 움직이지 않는다
 	name = "바이러스"
 	max_hp = 28
 	hp = 28
@@ -27,7 +28,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 바이러스는 비누 거품 속에서 얌전해졌다. (자비를 베풀 수 있다)"
+		return "* 바이러스는 비누 거품 속에서 얌전해졌다. (화해할 수 있다)"
 	if copies >= 4:
 		return "* 바이러스가 4개로 불어났다! 손을 씻어야 한다."
 	return ["* 바이러스가 숙주를 찾아 두리번거린다.", "* 바이러스가 스스로를 복제하고 있다. 다음 턴엔 두 배다.", "* '나는 생물일까?' 바이러스가 잠깐 고민했다."][randi() % 3]
@@ -88,14 +89,15 @@ func update_attack(b, delta: float) -> void:
 			var src := _copy_pos(b, i)
 			spin += 0.5
 			# 돌기 탄: 날아가다가 한 번 둘로 갈라진다 (증식)
-			for bl in b.ring(src, 6, 78.0 * k, 5, Color(0.5, 1.0, 0.65), spin, 1):
+			for bl in b.ring(src, 8, 78.0 * k, 5, Color(0.5, 1.0, 0.65), spin, 1):
 				bl.fn = func(q, _d):
 					if not q.data.has("split") and q.age > 1.1:
 						q.data["split"] = true
 						var ang: float = q.vel.angle()
 						var sp: float = q.vel.length()
 						q.life = 0.0
-						for s in [-0.35, 0.35]:
+						# 어려움: 셋으로 갈라진다
+						for s in ([-0.4, 0.0, 0.4] if b.level() >= 2 else [-0.35, 0.35]):
 							var c = b.add(q.pos, Vector2.RIGHT.rotated(ang + s) * sp, 4, Color(0.8, 1.0, 0.5), 1)
 							c.data["split"] = true
 	if flask_t <= 0.0 and copies >= 2:
@@ -116,5 +118,6 @@ func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> vo
 		Art.draw_virus(ci, pos, t, 1.25, fl, alpha, spareable)
 	else:
 		for i in copies:
-			var x := 320.0 + (i - (copies - 1) / 2.0) * (300.0 / copies)
+			# 전장에서는 0.6배로 그려지므로, 그려진 간격이 탄이 나오는 자리(전장 너비 / copies)와 맞도록 500 을 쓴다
+			var x := pos.x + (i - (copies - 1) / 2.0) * (500.0 / copies)
 			Art.draw_virus(ci, Vector2(x, pos.y + 10 + (i % 2) * 24), t + i, 0.75 if copies == 2 else 0.6, fl, alpha, spareable)

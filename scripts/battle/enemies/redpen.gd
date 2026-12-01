@@ -101,27 +101,30 @@ func update_attack(b, delta: float) -> void:
 			if pt <= 0.0:
 				pt = 0.7 / k
 				var base: float = b.aim(src)
-				for j in range(-2, 3):
+				var half: int = 2 + b.level()
+				for j in range(-half, half + 1):
 					b.add(src, Vector2.RIGHT.rotated(base + j * 0.2) * 150.0 * k, 5, Color(0.95, 0.1, 0.15), 1)
-				for j in 3:
+				for j in b.dense(4):
 					b.add(src, Vector2.RIGHT.rotated(randf_range(0.3, PI - 0.3)) * randf_range(60, 100), 4, Color(0.75, 0.35, 1.0))
 		2:  # 채점 소용돌이
 			if pt <= 0.0:
 				pt = 0.09 / k
-				for j in 2:
-					var bl = b.add(src, Vector2.RIGHT.rotated(spin + PI * j) * 95.0 * k, 5, Color(1, 0.55, 0.2) if j == 0 else Color(1, 0.9, 0.3), 1)
-					bl.curve = 0.35 if j == 0 else -0.35
+				var arms: int = 2 + b.level()
+				for j in arms:
+					var bl = b.add(src, Vector2.RIGHT.rotated(spin + TAU * j / arms) * 95.0 * k, 5, Color(1, 0.55, 0.2) if j % 2 == 0 else Color(1, 0.9, 0.3), 1)
+					bl.curve = 0.35 if j % 2 == 0 else -0.35
 				spin += 0.33
 		3:  # 0점 소나기
 			if pt <= 0.0:
 				pt = 0.075 / k
 				var x := randf_range(box.position.x - 20, box.end.x + 20)
-				b.add(Vector2(x, 165), Vector2(randf_range(-15, 15), randf_range(110, 170) * k), 4, Color(0.8, 0.6, 1.0), 1)
+				b.add(Vector2(x, box.position.y - 12), Vector2(randf_range(-15, 15), randf_range(110, 170) * k), 4, Color(0.8, 0.6, 1.0), 1)
 			if ring_t <= 0.0:
 				ring_t = 1.6 / k
-				var c := Vector2(randf_range(box.position.x + 40, box.end.x - 40), 160)
-				for j in 12:
-					var a := TAU * j / 12.0
+				var c := Vector2(randf_range(box.position.x + 40, box.end.x - 40), box.position.y + 110)
+				var zero: int = b.dense(12)
+				for j in zero:
+					var a := TAU * j / zero
 					var bl2 = b.add(c + Vector2.RIGHT.rotated(a) * 10, Vector2.RIGHT.rotated(a) * 30 + Vector2(0, 55), 7, Color(1, 0.25, 0.3))
 					bl2.accel = 10.0
 		_:

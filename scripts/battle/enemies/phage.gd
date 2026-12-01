@@ -61,9 +61,9 @@ func intro() -> String:
 func flavor(_b) -> String:
 	if immune_msg:
 		immune_msg = false
-		return "* 탄을 스치는 동안 몸에 항체가 생겼다! 파지가 달라붙지 못한다. (자비를 베풀 수 있다)"
+		return "* 탄을 스치는 동안 몸에 항체가 생겼다! 파지가 달라붙지 못한다. (화해할 수 있다)"
 	if spareable:
-		return "* 파지 T4의 눈이 초록색으로 깜빡인다. (자비를 베풀 수 있다)"
+		return "* 파지 T4의 눈이 초록색으로 깜빡인다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* 파지 T4의 다리 하나가 덜덜 떨린다."
 	return ["* 파지 T4가 당신의 유전자를 읽고 있다. '오차 0.1% 발견.'", "* 꼬리 끝에서 무언가 똑똑 떨어진다.",

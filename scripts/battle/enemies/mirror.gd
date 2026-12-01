@@ -32,7 +32,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 거울 속의 내가 처음으로 웃었다. (자비를 베풀 수 있다)"
+		return "* 거울 속의 내가 처음으로 웃었다. (화해할 수 있다)"
 	return ["* 거울 속의 내가 내 실수를 하나씩 세고 있다.", "* 거울에 비친 얼굴이 너무 익숙해서 오히려 낯설다.", "* 괜찮다고 말한 횟수: %d / 3" % kind][randi() % 3]
 
 
@@ -83,13 +83,20 @@ func update_attack(b, delta: float) -> void:
 		return
 	pt = 0.6 / k
 	# 하트의 좌우 거울 위치에서 탄이 생겨 하트를 노린다
-	var mirror_pos := Vector2(box.position.x + box.end.x - b.soul.x, b.soul.y)
-	var bl = b.add(mirror_pos, (b.soul - mirror_pos).normalized() * 130.0 * k, 6, Color(0.7, 0.85, 1.0), 1)
-	bl.delay = 0.4
-	if b.turn % 2 == 0:
-		var mp2 := Vector2(b.soul.x, box.position.y + box.end.y - b.soul.y)
-		var bl2 = b.add(mp2, (b.soul - mp2).normalized() * 120.0 * k, 6, Color(0.7, 0.85, 1.0), 1)
-		bl2.delay = 0.4
+	# 좌우 거울과 위아래 거울은 늘, 짝수 턴(보통부터는 매 턴)에는 대각선 거울(점대칭)에서도 온다.
+	# 어려움은 거울마다 세 갈래로 갈라져 날아온다.
+	var mx: float = box.position.x + box.end.x - b.soul.x
+	var my: float = box.position.y + box.end.y - b.soul.y
+	var spots := [Vector2(mx, b.soul.y), Vector2(b.soul.x, my)]
+	if not spareable and (b.turn % 2 == 0 or b.level() >= 1):
+		spots.append(Vector2(mx, my))
+	var fan := [-0.3, 0.0, 0.3] if (b.level() >= 2 and not spareable) else [0.0]
+	for mp in spots:
+		if mp.distance_to(b.soul) < 40.0:
+			continue      # 하트가 거울 축 위에 있으면 바로 옆에서 생기지 않게
+		for off in fan:
+			var bl = b.add(mp, (b.soul - mp).normalized().rotated(off) * 130.0 * k, 6, Color(0.7, 0.85, 1.0), 1)
+			bl.delay = 0.4
 	Snd.play("warn")
 
 

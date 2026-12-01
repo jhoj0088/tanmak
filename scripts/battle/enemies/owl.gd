@@ -55,6 +55,12 @@ func _init() -> void:
 	can_flee = false
 	bg = Color(0.1, 0.22, 0.24)
 	acts = ["살펴보기", "명제로 답하기", "대칭 설명하기", "힌트 청하기"]
+	panel_name = "BJ KIM"
+	title = "안드로메다 237번 행성에서 온 외계인 선생"
+	stage = "집합과 명제의 방"
+	portrait = "bjkim_portrait"
+	sprite = "bjkim_sprite"
+	field = "field_bg"
 
 
 func intro() -> String:
@@ -63,7 +69,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* BJ KIM의 더듬이가 기분 좋게 깜빡인다. (자비를 베풀 수 있다)"
+		return "* BJ KIM의 더듬이가 기분 좋게 깜빡인다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* BJ KIM의 넥타이가 삐뚤어졌다. 보이지 않으니 좌우를 맞추기 어렵다."
 	return ["* BJ KIM이 분필을 고쳐 잡았다.", "* 방 전체가 칠판처럼 고요하다.", "* BJ KIM의 더듬이에서 물결이 퍼진다. 당신의 위치를 '듣고' 있다.",
@@ -184,7 +190,7 @@ func update_attack(b, delta: float) -> void:
 			for j in 4:
 				var x: float = (box.position.x - 20 - j * 26) if from_left else (box.end.x + 20 + j * 26)
 				var bl = b.add(Vector2(x, y), Vector2(135.0 * k * (1 if from_left else -1), 0), 8, Color(1.0, 0.9, 0.3), 2)
-				bl.text = "⇒" if from_left else "⇐"
+				bl.tex = "bullet_arrow"
 		1:
 			# 참/거짓의 벽
 			pt = 1.2 / k

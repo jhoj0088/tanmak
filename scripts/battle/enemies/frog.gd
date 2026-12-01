@@ -22,7 +22,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 개구리 #7이 연못 쪽을 보고 있다. (자비를 베풀 수 있다)"
+		return "* 개구리 #7이 연못 쪽을 보고 있다. (화해할 수 있다)"
 	return ["* 개구리 #7이 '개굴'하고 울었다. 겁에 질린 것 같다.", "* 4층 공지문이 생각난다. '해부 실습용 개구리 탈출. 발견 시 연락 바람.'", "* 개구리 #7의 다리가 떨린다."][randi() % 3]
 
 
@@ -59,10 +59,13 @@ func update_attack(b, delta: float) -> void:
 		return
 	# 펄쩍: 포물선으로 튀어 오르는 물방울
 	pt = 0.32 / k
-	var from_left := randf() < 0.5
-	var x: float = box.position.x - 10 if from_left else box.end.x + 10
-	var bl = b.add(Vector2(x, box.end.y - 10), Vector2(randf_range(60, 150) * (1 if from_left else -1), randf_range(-260, -170)) * k, 6, Color(0.5, 0.9, 0.6), 5)
-	bl.gravity = 300.0 * k
+	# 양쪽에서 동시에 튀어 오른다. 세로로 긴 전장이라 더 높이 뛴다. 보통부터는 위에서 빗방울도 떨어진다
+	for from_left in [true, false]:
+		var x: float = box.position.x - 10 if from_left else box.end.x + 10
+		var bl = b.add(Vector2(x, box.end.y - 10), Vector2(randf_range(60, 150) * (1 if from_left else -1), randf_range(-400, -200)) * k, 6, Color(0.5, 0.9, 0.6), 5)
+		bl.gravity = 300.0 * k
+	for j in (0 if spareable else b.level()):
+		b.add(Vector2(randf_range(box.position.x + 6, box.end.x - 6), box.position.y - 10), Vector2(0, randf_range(90, 130) * k), 4, Color(0.55, 0.8, 1.0), 1)
 
 
 func kill_text() -> Array:

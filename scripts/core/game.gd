@@ -12,7 +12,7 @@ var exp_points := 0
 var max_hp := 20
 var hp := 20
 var logic := 0        # 논리: 싸워서 이기면 오른다
-var emotion := 0      # 감성: 자비를 베풀면 오른다
+var emotion := 0      # 감성: 화해하면(살려 주면) 오른다
 var items: Array = []
 var flags := {}
 var chapter := 1
@@ -26,7 +26,17 @@ var facing := 0
 
 var font: Font
 var allies: Array = []  # 최종전 동료 (이야기 스크립트가 전투 직전에 채우고, 끝나면 비운다)
-var easy := false      # 쉬움: 받는 피해가 절반 (타이틀 화면에서 바꾼다. 새 게임을 해도 유지된다)
+# 난이도: 0 쉬움, 1 보통, 2 어려움. 새 게임을 시작할 때 고르고 세이브에 같이 저장된다.
+# 탄의 속도는 난이도와 상관없이 같다. 달라지는 것은 탄막의 밀도와 겹치는 패턴의 수.
+# 숫자를 고치면 전투(battle.gd)가 그대로 따라간다. 잡몹은 여기에 battle.gd 의 MOB_RATE 가 더 곱해진다.
+const DIFF_NAMES := ["쉬움", "보통", "어려움"]
+const DIFF_TAGS := ["EASY", "NORMAL", "HARD"]
+const DIFF_NOTES := ["탄이 느긋하게 나온다. 이야기를 보고 싶을 때", "탄막이 더 촘촘하고, 패턴이 하나 더 겹친다", "탄막이 훨씬 촘촘하고, 패턴이 둘 더 겹친다. 맞으면 더 아프다"]
+const DIFF_RATE := [1.0, 1.25, 1.5]     # 밀도: 탄 묶음이 나오는 빈도 (패턴 타이머 배율)
+const DIFF_DENSITY := [1.0, 1.25, 1.5]  # 밀도: 원형 탄(b.ring) 한 묶음의 탄 개수 배율
+const DIFF_EXTRA := [0, 1, 2]           # 적의 패턴 위에 겹쳐지는 추가 패턴의 수 (battle.gd 의 _extra_patterns)
+const DIFF_DAMAGE := [1.0, 1.0, 1.5]    # 맞았을 때 받는 피해 배율
+var difficulty := 0
 # 개발자 모드 (타이틀의 '개발자 모드' 또는 실행 인자 -- dev). 켜면 필드에서 F1(또는 `)로 개발자 메뉴가 열린다.
 var dev := false
 var dev_god := false     # 무적: 전투에서 피해를 받지 않는다
@@ -40,7 +50,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_font()
 	_setup_input()
-	easy = clears().get("_easy", false)
+	difficulty = clampi(int(clears().get("_diff", 0)), 0, 2)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("diff="):      # 개발용:  -- battle=owl diff=2
+			difficulty = clampi(int(a.substr(5)), 0, 2)
 	dev = clears().get("_dev", false) or OS.get_cmdline_user_args().has("dev")
 	new_game()
 
@@ -114,7 +127,7 @@ func save_game(room_id: String, p: Vector2, face: int) -> void:
 	var d := {
 		"version": 1, "lv": lv, "exp": exp_points, "max_hp": max_hp, "hp": hp,
 		"logic": logic, "emotion": emotion, "items": items, "flags": flags,
-		"chapter": chapter, "objective": objective,
+		"chapter": chapter, "objective": objective, "difficulty": difficulty,
 		"room": room, "x": pos_x, "y": pos_y, "facing": facing,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -139,6 +152,7 @@ func load_game() -> bool:
 	flags = d.get("flags", {})
 	chapter = int(d.get("chapter", 1))
 	objective = d.get("objective", "")
+	difficulty = clampi(int(d.get("difficulty", 0)), 0, 2)    # 난이도가 없던 예전 세이브는 쉬움(그때의 난이도)
 	room = d.get("room", "")
 	pos_x = float(d.get("x", 0))
 	pos_y = float(d.get("y", 0))
@@ -157,10 +171,11 @@ func clears() -> Dictionary:
 	return d if typeof(d) == TYPE_DICTIONARY else {}
 
 
-func set_easy(v: bool) -> void:
-	easy = v
+## 새 게임에서 고른 난이도. 다음에 새 게임을 할 때 같은 칸에 커서가 가 있도록 기억해 둔다.
+func set_difficulty(v: int) -> void:
+	difficulty = clampi(v, 0, 2)
 	var d := clears()
-	d["_easy"] = v
+	d["_diff"] = difficulty
 	var f := FileAccess.open(CLEAR_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -261,6 +276,7 @@ func _setup_input() -> void:
 	_add_keys("cancel", [KEY_X, KEY_BACKSPACE])
 	_add_keys("focus", [KEY_SHIFT])
 	_add_keys("menu", [KEY_C, KEY_ESCAPE])
+	_add_keys("map_toggle", [KEY_M])
 	# 개발자 모드 전용 (Game.dev 가 켜져 있을 때만 쓰인다)
 	_add_keys("dev", [KEY_F1, KEY_QUOTELEFT])
 	_add_keys("dev_spare", [KEY_F2])

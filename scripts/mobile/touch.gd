@@ -3,7 +3,7 @@ extends Node
 ##
 ## 터치 화면이면(휴대폰 앱, 휴대폰 브라우저) 게임 화면(640×480)을 SubViewport 안에 넣고,
 ## 남는 자리에 방향 패드와 버튼을 그린다. 버튼은 키보드와 같은 입력 동작(move_*, confirm, cancel,
-## menu, focus)을 누르기 때문에 게임 코드는 하나도 바꿀 필요가 없다.
+## menu, map_toggle, focus)을 누르기 때문에 게임 코드는 하나도 바꿀 필요가 없다.
 ##   가로 화면: 왼쪽에 패드, 오른쪽에 버튼 (자리가 좁으면 게임 위에 반투명하게)
 ##   세로 화면: 위에 게임, 아래에 패드와 버튼
 ## PC에서 시험해 보려면 실행 인자에 `-- mobile` 을 준다 (마우스로 누를 수 있다).
@@ -101,6 +101,7 @@ func _layout() -> void:
 			_btn("confirm", Vector2(bx, vr.y * 0.74), br, "confirm", "Z", "확인")
 			_btn("cancel", Vector2(bx, vr.y * 0.74 - br * 2.6), br * 0.85, "cancel", "X", "취소·폭탄")
 			_btn("menu", Vector2(bx, vr.y * 0.16), br * 0.65, "menu", "C", "메뉴")
+			_btn("map", Vector2(bx, vr.y * 0.16 + br * 2.0), br * 0.6, "map_toggle", "M", "지도")
 			_btn("focus", Vector2(cx, vr.y * 0.24), br * 0.65, "focus", "S", "정밀")
 			if Game.dev:
 				_btn("dev", Vector2(cx, vr.y * 0.08), br * 0.5, "dev", "F1", "개발")
@@ -112,6 +113,7 @@ func _layout() -> void:
 			_btn("confirm", b + Vector2(580, 400), 32, "confirm", "Z", "확인")
 			_btn("cancel", b + Vector2(510, 430), 26, "cancel", "X", "취소")
 			_btn("menu", b + Vector2(612, 152), 20, "menu", "C", "메뉴")
+			_btn("map", b + Vector2(566, 152), 18, "map_toggle", "M", "지도")
 			_btn("focus", b + Vector2(28, 300), 20, "focus", "S", "정밀")
 			if Game.dev:
 				_btn("dev", b + Vector2(612, 206), 18, "dev", "F1", "개발")
@@ -134,8 +136,9 @@ func _layout() -> void:
 		_btn("cancel", Vector2(bx - br * 2.3, top + h * 0.56 - br * 1.2), br * 0.85, "cancel", "X", "취소·폭탄")
 		_btn("menu", Vector2(bx, top + h * 0.13), br * 0.6, "menu", "C", "메뉴")
 		_btn("focus", Vector2(bx - br * 2.3, top + h * 0.13), br * 0.6, "focus", "S", "정밀")
+		_btn("map", Vector2(bx - br * 4.4, top + h * 0.13), br * 0.6, "map_toggle", "M", "지도")
 		if Game.dev:
-			_btn("dev", Vector2(bx - br * 4.4, top + h * 0.13), br * 0.5, "dev", "F1", "개발")
+			_btn("dev", Vector2(bx - br * 6.3, top + h * 0.13), br * 0.5, "dev", "F1", "개발")
 	if container:
 		container.position = game_rect.position
 		container.size = game_rect.size
@@ -247,7 +250,7 @@ func _axis(neg: String, pos_a: String, old: float, now: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and enabled:
-		for a in ["move_left", "move_right", "move_up", "move_down", "confirm", "cancel", "menu"]:
+		for a in ["move_left", "move_right", "move_up", "move_down", "confirm", "cancel", "menu", "map_toggle"]:
 			Input.action_release(a)
 		touches.clear()
 		pressed.clear()

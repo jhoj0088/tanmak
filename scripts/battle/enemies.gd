@@ -48,4 +48,10 @@ static func create(id: String):
 		return null
 	var e = load(LIST[id]).new()
 	e.setup(id)
+	# 은수가 그린 초상화 (art/battle_ui/portraits/<id>.png, 128×128). 적 스크립트가 따로 정하지 않았으면 이것을 쓴다.
+	# 보스는 표정 7가지(portraits/moods/<id>/01-joy.png ...)도 있어서 전투 상황에 따라 바뀐다 (battle_hud.gd 의 _mood_portrait).
+	if e.portrait == "" and ResourceLoader.exists("res://art/battle_ui/portraits/%s.png" % id):
+		e.portrait = "portraits/" + id
+		if ResourceLoader.exists("res://art/battle_ui/portraits/moods/%s/01-joy.png" % id):
+			e.moods = "portraits/moods/" + id
 	return e

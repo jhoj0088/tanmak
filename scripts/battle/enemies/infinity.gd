@@ -25,7 +25,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 무한대가 처음으로 멈춰 섰다. (자비를 베풀 수 있다)"
+		return "* 무한대가 처음으로 멈춰 섰다. (화해할 수 있다)"
 	return ["* 무한대가 1, 2, 3... 을 세다가 처음부터 다시 센다.", "* 무한대의 고리 안에서 숫자들이 영원히 돈다.", "* '끝이 없다는 건 멋지지만, 쉴 곳도 없다는 뜻이야.' 무한대가 중얼거렸다."][randi() % 3]
 
 
@@ -79,15 +79,24 @@ func update_attack(b, delta: float) -> void:
 		bl.data["ph"] = randf() * TAU
 		bl.data["sp"] = (1.4 + randf() * 0.6) * k
 		bl.data["c"] = c
+		# 누운 8자와 선 8자가 번갈아 생긴다. 선 8자는 세로로 길다. 난이도가 오르면 크기가 제각각이 된다
+		bl.data["up"] = randi() % 2 == 0
+		bl.data["size"] = 120.0 * (1.0 + randf_range(-0.15, 0.15) * b.level())
 		bl.fn = func(q, _d):
 			var a: float = q.data["ph"] + q.age * q.data["sp"]
 			var dd := 1.0 + pow(sin(a), 2)
-			q.pos = q.data["c"] + Vector2(cos(a) / dd * 120.0, sin(a) * cos(a) / dd * 120.0)
+			var p: Vector2 = Vector2(cos(a) / dd, sin(a) * cos(a) / dd) * q.data["size"]
+			q.pos = q.data["c"] + (Vector2(p.y, p.x * 1.6) if q.data["up"] else p)
 	else:
 		# 끝없이 반복되는 줄: 같은 간격으로 계속
 		pt = 0.55 / k
 		var y := box.position.y + 14 + fposmod(b.attack_t * 47.0, box.size.y - 28)
 		b.add(Vector2(box.position.x - 12, y), Vector2(120.0 * k, 0), 5, Color(0.8, 0.65, 1.0), 2).text = "∞"
+		# 반대쪽에서도 같은 간격으로 (위아래가 뒤집힌 자리). 보통부터는 그 사이에 한 줄 더
+		var y2 := box.position.y + box.end.y - y
+		b.add(Vector2(box.end.x + 12, y2), Vector2(-120.0 * k, 0), 5, Color(0.65, 0.8, 1.0), 2).text = "∞"
+		if b.level() >= 1 and not spareable:
+			b.add(Vector2(box.position.x - 12, (y + y2) / 2.0), Vector2(95.0 * k, 0), 5, Color(0.8, 0.65, 1.0), 2).text = "∞"
 
 
 func kill_text() -> Array:

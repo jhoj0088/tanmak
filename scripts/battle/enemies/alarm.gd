@@ -25,7 +25,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 알람 시계가 조용해졌다. 째깍째깍 소리만 난다. (자비를 베풀 수 있다)"
+		return "* 알람 시계가 조용해졌다. 째깍째깍 소리만 난다. (화해할 수 있다)"
 	return ["* 따르르르르릉!", "* 알람 시계가 침대 주인을 찾아 두리번거린다.", "* 어둠 속에서는 하트 주변과 바라보는 방향만 보인다."][randi() % 3]
 
 
@@ -80,9 +80,11 @@ func update_attack(b, delta: float) -> void:
 		b.ring(c, 14, 78.0 * k, 5, Color(1.0, 0.8, 0.3), spin * 0.2, 3)
 	else:
 		# 시곗바늘: 위에서 떨어지는 초침
+		# 초침이 한 번에 둘씩 (보통·어려움은 하나씩 더), 서로 조금 어긋나게 떨어진다
 		pt = 0.3 / k
-		var x := randf_range(box.position.x + 6, box.end.x - 6)
-		b.add(Vector2(x, box.position.y - 12), Vector2(0, 135.0 * k), 4.5, Color(1.0, 0.4, 0.4), 1)
+		for j in 2 + b.level():
+			var x := randf_range(box.position.x + 6, box.end.x - 6)
+			b.add(Vector2(x, box.position.y - 12 - j * 18), Vector2(0, 135.0 * k), 4.5, Color(1.0, 0.4, 0.4), 1)
 
 
 func kill_text() -> Array:

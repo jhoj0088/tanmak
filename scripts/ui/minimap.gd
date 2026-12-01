@@ -1,357 +1,442 @@
 extends Node2D
-## 미니맵 (오른쪽 위) + 큰 지도 (M 또는 Tab).
-## 학교 평면은 5층 시설 안내도의 모양이다 (data/section.gd, tools/world.py 가 만든다):
-##   아래쪽 긴 가로 복도 = S동, 서쪽 끝에서 비스듬히 내려가는 곳 = 수학 구역,
-##   동쪽 네모 = 중앙 홀(가운데 세모가 아트리움), 중앙 홀에서 왼쪽 위로 뻗는 사선 = A동.
-## 복도에서는 걷는 위치가 그대로 화살표가 되고(바라보는 방향), 교실 안에서는 그 교실 문 자리에 표시된다 ("where" 의 pos).
-## 문 표시: 회색 = 잠긴 교실, 흰색 = 들어갈 수 있는 곳, 금색으로 깜빡임 = 불이 새는 곳(이야기 목적지), 화살표 = 계단.
-## 옥상·기숙사·운동장은 평면 대신 왼쪽 층 버튼으로 보여 준다.
+## 오른쪽 위 미니맵: 학교 평면(5층 시설 안내도의 모양)에 지금 있는 층과 위치를 점으로 보여 준다.
+##   아래쪽 긴 가로 복도 = S동, 서쪽 끝에서 비스듬히 내려가는 곳 = 수학 강의실 구역,
+##   동쪽 세모 = 중앙 홀(아트리움), 중앙 홀에서 왼쪽 위로 뻗는 사선 = A동.
+## 복도에서는 걷는 위치가 그대로 점이 되고, 교실 안에서는 그 교실 문 자리에 점이 찍힌다 ("where" 의 pos).
+## 옥상·기숙사·운동장은 평면 대신 이름과 작은 그림으로 보여 준다.
+## M 키(map_toggle)로 화면 전체 지도를 연다: 교실 번호·계단 자리가 보이고, ←→ 로 다른 층을 볼 수 있다.
+## 전체 지도가 열려 있는 동안(big)은 주인공이 움직이지 않고 메뉴도 열리지 않는다 (blocking()).
+##
+## 지도 그림은 학교 시설안내도(1~5층)를 2배 픽셀로 옮긴 PNG 다:
+##   art/map/floor_1f.png ~ floor_5f.png   큰 지도 (280×176 → 화면 560×352)
+##   art/map/mini_1f.png  ~ mini_5f.png    작은 지도 (59×31 → 화면 118×62)
+##   tools/make_map.py 가 old/docs/reference/classrooms-N.jpg 에서 만든다. Aseprite 로 직접 고쳐도 된다.
+## 게임 속 복도는 실제 건물을 단순하게 편 모양이라, 걷는 위치(칸 좌표)를 지도 그림 위의 자리로
+## 옮겨 주는 표(WINGS, ATRIUM)가 필요하다. 지도 그림을 크게 바꾸면 이 표의 그림 좌표도 맞춰 고친다.
 const P = preload("res://scripts/art/palette.gd")
+const UI = preload("res://scripts/ui/ui_kit.gd")
 const Section = preload("res://data/section.gd")
 const Rooms = preload("res://data/rooms.gd")
+const MapArt = preload("res://data/map_art.gd")
 
 var main: Node
 var t := 0.0
-var big := false            # 큰 지도가 열려 있나
-var big_floor := ""         # 큰 지도에서 보고 있는 층
-var open_frame := 0
-var _cache := {}            # 층 id -> 문 목록
-var _auto_done := false
+var big := false          # 전체 지도가 열려 있다
+var view := 4             # 전체 지도에서 보고 있는 층 (Section.FLOORS 번호)
+var open_frame := -1
+var shut_frame := -1
+var _doors := {}          # 복도 방 id -> 문 목록 (처음 볼 때 한 번 만든다)
+var _tex := {}            # 그림 경로 -> Texture2D (없으면 null)
 
-const PANEL := Rect2(482, 6, 152, 118)
-const MINI_AREA := Rect2(508, 24, 122, 80)     # 평면을 그리는 칸
-const BIG_PANEL := Rect2(36, 30, 568, 420)
-const BIG_AREA := Rect2(52, 84, 500, 330)
-
-const COL_FLOOR := Color("dfe6ee")
-const COL_FLOOR_DIM := Color("5a6a88")
-const COL_EDGE := Color("8ea0bc")
-const COL_TRI := Color("f2c434")
-const COL_GOLD := Color("ffd45a")
-
-
-func _ready() -> void:
-	if not InputMap.has_action("map"):
-		InputMap.add_action("map")
-		for k in [KEY_M, KEY_TAB]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = k
-			InputMap.action_add_event("map", ev)
+const PANEL := Rect2(506, 8, 126, 98)
+const MAP_AREA := Rect2(510, 24, 118, 62)   # 작은 지도 그림 자리 (패널 안)
+const BIG_PANEL := Rect2(16, 16, 608, 448)
+const BIG_AREA := Rect2(40, 58, 560, 352)   # 큰 지도 그림 자리
+const ART_SIZE := Vector2(280, 176)         # 큰 지도 그림의 크기 (그림 픽셀)
+## 큰 지도의 구역 이름 [글자, 그림 x, 그림 y] (교실 번호와 겹치지 않는 빈자리)
+const BIG_LABELS := [["S동", 222, 160], ["A동", 222, 52], ["수학", 58, 112], ["중앙 홀", 205, 82]]
+## 게임 복도(칸 좌표)의 세 갈래 → 지도 그림(그림 픽셀) 위의 복도. [칸 시작, 칸 끝, 그림 시작, 그림 끝]
+const WINGS := [
+	[Vector2(26, 47.5), Vector2(74, 47.5), Vector2(86, 134), Vector2(163, 134)],     # S동 복도
+	[Vector2(31, 3), Vector2(76, 31), Vector2(132, 62), Vector2(166, 92)],           # A동 사선 복도
+	[Vector2(4, 63), Vector2(26, 47.5), Vector2(72, 168), Vector2(86, 136)],         # 수학 구역
+]
+## 중앙 홀: 칸 좌표의 네모 → 그림의 네모
+const ATRIUM_TILE := Rect2(74, 29, 30, 19)
+const ATRIUM_ART := Rect2(163, 92, 37, 44)
 
 
 func _process(delta: float) -> void:
 	t += delta
 	queue_redraw()
 	if big:
-		if Engine.get_process_frames() == open_frame:
-			return
-		if Input.is_action_just_pressed("map") or Input.is_action_just_pressed("cancel"):
-			big = false
-			Snd.play("select")
-		elif Input.is_action_just_pressed("move_up") or Input.is_action_just_pressed("move_right"):
-			_step_floor(1)
-		elif Input.is_action_just_pressed("move_down") or Input.is_action_just_pressed("move_left"):
-			_step_floor(-1)
-		return
-	var want: bool = Input.is_action_just_pressed("map")
-	if not _auto_done and t > 1.0 and OS.get_cmdline_user_args().has("bigmap"):
-		_auto_done = true      # 실행 인자 `bigmap`: 큰 지도가 열린 채 시작 (화면 확인용)
-		want = true
-	if _visible_now() and want and not main.is_busy() \
-			and not main.dialogue.active and not main.menu.open and not main.dev_menu.open:
+		if not _can_open():
+			_close()          # 이벤트·전투가 시작되면 그냥 닫는다
+		elif Engine.get_process_frames() == open_frame:
+			pass
+		elif Input.is_action_just_pressed("map_toggle") or Input.is_action_just_pressed("cancel") \
+				or Input.is_action_just_pressed("menu"):
+			_close()
+		elif Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right"):
+			var n := Section.FLOORS.size()
+			view = (view + (1 if Input.is_action_just_pressed("move_right") else n - 1)) % n
+			Snd.play("move")
+	elif Input.is_action_just_pressed("map_toggle") and _can_open():
 		big = true
+		view = _floor_index(main.world.data.get("where", {}).get("floor", "?"))
 		open_frame = Engine.get_process_frames()
-		var fl: String = _where().get("floor", "?")
-		big_floor = fl if fl.ends_with("F") else "1F"
 		Snd.play("select")
 
 
-func _step_floor(d: int) -> void:
-	var n := int(big_floor[0]) + d
-	if n >= 1 and n <= Section.FLOORS.size():
-		big_floor = "%dF" % n
-		Snd.play("move")
+func _close() -> void:
+	big = false
+	shut_frame = Engine.get_process_frames()
+	if main.world:
+		main.world.cooldown = 0.2
+
+
+## 전체 지도가 열려 있거나 방금 닫힌 프레임이면 true (그 키 입력이 이동·메뉴로 새지 않게)
+func blocking() -> bool:
+	return big or Engine.get_process_frames() == shut_frame
+
+
+func _can_open() -> bool:
+	return _visible_now() and not main.is_busy() and not main.dialogue.active \
+		and not main.menu.open and not main.dev_menu.open
 
 
 func _visible_now() -> bool:
 	if main == null or main.world == null or main.title != null or main.battle_node != null:
 		return false
-	return main.world.visible
+	if not main.world.visible:
+		return false
+	return true
 
 
-func _where() -> Dictionary:
-	return main.world.data.get("where", {}) if main.world else {}
+## 층 id -> Section.FLOORS 번호. 옥상은 5층, 기숙사는 (연결 데크가 있는) 2층, 바깥은 1층 평면에 점을 찍는다.
+func _floor_index(fl_id: String) -> int:
+	for i in Section.FLOORS.size():
+		if Section.FLOORS[i]["id"] == fl_id:
+			return i
+	match fl_id:
+		"DORM":
+			return 1
+		"OUT":
+			return 0
+	return 4
 
 
-# ---------------------------------------------------------------- 좌표
-func _fit(area: Rect2) -> Array:
-	var pl: Dictionary = Section.PLAN
-	var s := minf(area.size.x / float(pl["w"] - 6), area.size.y / float(pl["h"] - 4))
-	var off := area.position + (area.size - Vector2(pl["w"], pl["h"]) * s) / 2.0
-	return [s, off]
+## 복도 맵의 칸 좌표 -> 지도 그림 위의 자리 (그림 픽셀)
+func _to_art(tile: Vector2) -> Vector2:
+	if ATRIUM_TILE.has_point(tile):
+		var uv := (tile - ATRIUM_TILE.position) / ATRIUM_TILE.size
+		return ATRIUM_ART.position + uv * ATRIUM_ART.size
+	var best := Vector2.ZERO
+	var best_d := INF
+	for w in WINGS:
+		var a: Vector2 = w[0]
+		var ab: Vector2 = w[1] - a
+		var u := clampf((tile - a).dot(ab) / ab.length_squared(), -0.08, 1.08)
+		var off := tile - (a + ab * u)                 # 복도 가운데 선에서 벗어난 만큼 (칸)
+		if off.length() < best_d:
+			best_d = off.length()
+			var a2: Vector2 = w[2]
+			var ab2: Vector2 = w[3] - a2
+			var k := ab2.length() / ab.length()          # 그림 픽셀 / 칸
+			var side := off.dot(ab.orthogonal().normalized())
+			best = a2 + ab2 * u + ab2.orthogonal().normalized() * clampf(side * k, -6.0, 6.0)
+	return best
 
 
-func _map(tile: Vector2, fit: Array) -> Vector2:
-	return fit[1] + tile * fit[0]
+## 지도 그림의 화면 자리 (왼쪽 위)와 그림 1픽셀의 화면 크기
+func _art_scale(area: Rect2) -> float:
+	return 2.0 if area == BIG_AREA else 2.0 * 59.0 / 280.0
 
 
-func _hall_of(fl: String) -> String:
-	for f in Section.FLOORS:
-		if f["id"] == fl:
-			return f["hall"]
-	return ""
+## 그림 픽셀 좌표 -> 화면 좌표
+func _art_to_screen(art: Vector2, area: Rect2 = MAP_AREA) -> Vector2:
+	return area.position + art * _art_scale(area)
 
 
-## 그 층 복도의 문들: [{pos, label, kind}] kind = locked / open / stairs / glow
-func _doors(fl: String) -> Array:
-	if _cache.has(fl):
-		return _cache[fl]
-	var out := []
-	var hid := _hall_of(fl)
-	if hid != "":
-		var d: Dictionary = Rooms.get_room(hid)
-		var mp: Array = d["map"]
-		var seen := {}
-		for y in mp.size():
-			var row: String = mp[y]
-			for x in row.length():
-				var c := row[x]
-				if d["doors"].has(c) and not seen.has(c):
-					seen[c] = true
-					var dd: Dictionary = d["doors"][c]
-					var run := 1
-					while x + run < row.length() and row[x + run] == c:
-						run += 1
-					var kind := "open"
-					if dd.get("style", "") == "stairs":
-						kind = "stairs"
-					elif dd.get("locked", false):
-						kind = "locked"
-					elif dd.has("glow"):
-						kind = "glow"
-					var below_floor: bool = y + 1 < mp.size() and String(mp[y + 1])[x] in ".an"
-					out.append({"pos": Vector2(x + run / 2.0, y + (1.1 if below_floor else -0.1)), "label": dd.get("label", ""), "kind": kind,
-						"need": dd.get("need_flag", ""), "up": c in "UR", "north": below_floor})
-	_cache[fl] = out
-	return out
+## 복도 맵의 칸 좌표 -> 미니맵 화면 좌표
+func _to_mini(tile: Vector2, area: Rect2 = MAP_AREA) -> Vector2:
+	return _art_to_screen(_to_art(tile), area)
 
 
-# ---------------------------------------------------------------- 그리기
-func _draw() -> void:
-	if not _visible_now():
-		big = false
-		return
-	if big:
-		_draw_big()
-		return
-	var sp: Vector2 = main.world.player.get_global_transform_with_canvas().origin if main.world.player else Vector2.ZERO
-	modulate.a = 0.35 if PANEL.grow(26).has_point(sp) else 1.0
-	var wd := _where()
-	var fl_id: String = wd.get("floor", "?")
-	_panel(PANEL)
-	_floor_buttons(Rect2(PANEL.position + Vector2(5, 6), Vector2(18, PANEL.size.y - 12)), fl_id)
-	var on_plan := fl_id.ends_with("F")
-	var fit := _fit(MINI_AREA)
-	_draw_plan(fit, on_plan, fl_id, false)
-	_draw_me(fit, wd, fl_id, 1.0)
-	# 아래 이름표
-	var f: Font = Game.font
-	var cap := Rect2(PANEL.position.x + 26, PANEL.end.y - 17, PANEL.size.x - 30, 13)
-	draw_rect(cap, Color(P.NIGHT_950, 0.55))
-	draw_string(f, cap.position + Vector2(4, 11), _where_text(fl_id, _tile(wd), wd.get("hall", false)), HORIZONTAL_ALIGNMENT_LEFT, cap.size.x - 6, Game.FS, P.UI_INK)
-	draw_string(f, Vector2(PANEL.end.x - 30, PANEL.position.y + 15), "M", HORIZONTAL_ALIGNMENT_RIGHT, 24, Game.FS, Color(P.UI_MUTED, 0.6))
-
-
-func _panel(r: Rect2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(P.UI_BG, 0.96 if big else 0.88)
-	sb.border_color = Color(P.UI_LINE, 0.9)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
-	sb.shadow_size = 4
-	draw_style_box(sb, r)
-	# 안쪽 윗줄 빛
-	draw_line(r.position + Vector2(6, 3), Vector2(r.end.x - 6, r.position.y + 3), Color(1, 1, 1, 0.08), 1)
-
-
-## 엘리베이터 버튼처럼 세로로: 옥 5 4 3 2 1, 아래에 기숙사·바깥
-func _floor_buttons(area: Rect2, fl_id: String) -> void:
-	var f: Font = Game.font
-	var items := ["R", "5F", "4F", "3F", "2F", "1F"]
-	var names := {"R": "옥", "DORM": "기", "OUT": "밖"}
-	var hgt := area.size.y / items.size()
-	for i in items.size():
-		var id: String = items[i]
-		var r := Rect2(area.position.x, area.position.y + i * hgt + 1, area.size.x, hgt - 2)
-		var me := id == fl_id
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(3)
-		sb.bg_color = Color(P.UI_ACCENT, 0.92) if me else Color(P.UI_PANEL, 0.9)
-		sb.border_color = Color(P.UI_ACCENT, 1.0) if me else Color(P.UI_LINE, 0.5)
-		sb.set_border_width_all(1)
-		draw_style_box(sb, r)
-		var label: String = names.get(id, id.substr(0, 1))
-		draw_string(f, Vector2(r.position.x, r.position.y + r.size.y / 2.0 + 5), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, Game.FS, P.UI_BG if me else P.UI_MUTED)
-		if me:
-			var blink := 0.5 + 0.5 * sin(t * 5.0)
-			draw_circle(Vector2(r.end.x + 3, r.position.y + r.size.y / 2.0), 1.6, Color(P.UI_SIGNAL, blink))
-
-
-## 학교 평면: 복도는 밝은 면 + 테두리, A동·수학 구역은 사선 띠, 중앙 홀 가운데 세모
-func _draw_plan(fit: Array, active: bool, fl_id: String, labels: bool) -> void:
-	var pl: Dictionary = Section.PLAN
-	var s: float = fit[0]
-	var fill := COL_FLOOR if active else COL_FLOOR_DIM
-	var edge := COL_EDGE if active else Color(COL_FLOOR_DIM, 0.6)
-	var shapes := []
-	for rc in pl["rects"]:
-		var a := _map(Vector2(rc[0], rc[1]), fit)
-		var b := _map(Vector2(rc[0] + rc[2], rc[1] + rc[3]), fit)
-		shapes.append(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]))
-	for key in ["a_wing", "m_wing"]:
-		var ln: Array = pl[key]
-		var p0 := Vector2(ln[0][0], ln[0][1] + 0.5)
-		var p1 := Vector2(ln[1][0] + 1, ln[1][1] + 0.5)
-		shapes.append(PackedVector2Array([_map(p0 + Vector2(0, -1.5), fit), _map(p1 + Vector2(0, -1.5), fit),
-			_map(p1 + Vector2(0, 1.5), fit), _map(p0 + Vector2(0, 1.5), fit)]))
-	# 그림자 → 테두리 → 면 (테두리가 겹친 곳에서 끊기지 않게)
-	for sh in shapes:
-		var so := PackedVector2Array()
-		for q in sh:
-			so.append(q + Vector2(1.5, 2))
-		draw_colored_polygon(so, Color(0, 0, 0, 0.35))
-	for sh in shapes:
-		var big_sh := _grow(sh, 1.2)
-		draw_colored_polygon(big_sh, edge)
-	for sh in shapes:
-		draw_colored_polygon(sh, fill)
-	# 아트리움 세모
-	var tri := PackedVector2Array()
-	for q in pl["tri"]:
-		tri.append(_map(Vector2(q[0], q[1]) + Vector2(0.5, 0.5), fit))
-	draw_colored_polygon(tri, Color(P.NIGHT_900, 0.9) if active else Color(P.NIGHT_900, 0.5))
-	draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), Color(COL_TRI, 0.95 if active else 0.4), 1.2 if not labels else 2.0)
-	if not active:
-		return
-	# 문
-	var f: Font = Game.font
-	var placed: Array = []
-	for d in _doors(fl_id):
-		var q := _map(d["pos"], fit)
-		match d["kind"]:
-			"stairs":
-				var up: bool = d["up"]
-				var tip := q + Vector2(0, -3.5 if up else 3.5) * (2.0 if labels else 1.0)
-				var bl := q + Vector2(-2.5, 1.5 if up else -1.5) * (2.0 if labels else 1.0)
-				var br := q + Vector2(2.5, 1.5 if up else -1.5) * (2.0 if labels else 1.0)
-				draw_colored_polygon(PackedVector2Array([tip, br, bl]), Color("7fd0ff"))
-			"locked":
-				draw_rect(Rect2(q - Vector2(1, 1) * (1.5 if labels else 0.8), Vector2(2, 2) * (1.5 if labels else 0.8)), Color(P.UI_LINE, 0.95))
-			"glow":
-				var g := 0.5 + 0.5 * sin(t * 5.0)
-				draw_circle(q, (4.5 if labels else 2.6) + g, Color(COL_GOLD, 0.25 + 0.2 * g))
-				draw_circle(q, 2.4 if labels else 1.4, COL_GOLD)
-			_:
-				var ok: bool = d["need"] == "" or Game.flag(d["need"]) or (Game.dev and Game.dev_open)
-				draw_circle(q, 2.4 if labels else 1.3, P.PAPER if ok else Color(P.UI_SIGNAL, 0.9))
-		if labels and d["kind"] in ["open", "glow"] and d["label"] != "":
-			var tw := f.get_string_size(d["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS).x
-			var lp := q + Vector2(-tw / 2.0, -7 if d["north"] else 19)
-			var lr := Rect2(lp + Vector2(-3, -11), Vector2(tw + 6, 14))
-			var hit := false
-			for o in placed:
-				if o.intersects(lr):
-					hit = true
-			if hit:
-				lp = q + Vector2(-tw / 2.0, 19 if d["north"] else -7)
-				lr = Rect2(lp + Vector2(-3, -11), Vector2(tw + 6, 14))
-				hit = false
-				for o in placed:
-					if o.intersects(lr):
-						hit = true
-			if not hit:
-				placed.append(lr)
-				draw_rect(lr, Color(P.UI_BG, 0.85))
-				draw_string(f, lp, d["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, COL_GOLD if d["kind"] == "glow" else P.UI_INK)
-	if labels:
-		for lb in pl["labels"]:
-			draw_string(f, _map(Vector2(lb[1], lb[2]), fit), lb[0], HORIZONTAL_ALIGNMENT_CENTER, 60, Game.FL, Color(P.UI_MUTED, 0.5))
-
-
-func _grow(poly: PackedVector2Array, k: float) -> PackedVector2Array:
-	var c := Vector2.ZERO
-	for q in poly:
-		c += q
-	c /= poly.size()
-	var out := PackedVector2Array()
-	for q in poly:
-		var dv := q - c
-		out.append(q + dv.normalized() * k * 1.42)
-	return out
-
-
-func _tile(wd: Dictionary) -> Vector2:
-	if wd.get("hall", false) and main.world.player:
-		return main.world.player.position / 32.0
-	if wd.has("pos"):
-		return Vector2(wd["pos"][0] + 0.5, wd["pos"][1] + 0.5)
+## 지금 위치의 칸 좌표 (평면 위에 없으면 (-1, -1))
+func _dot_tile(fl_id: String, tile: Vector2) -> Vector2:
+	if fl_id.ends_with("F"):
+		return tile
+	match fl_id:
+		"R":
+			return Vector2(82, 31)       # 중앙 홀 위 옥상 계단 자리
+		"DORM":
+			return Vector2(30, 4)        # A동 끝의 기숙사 연결 데크 너머
+		"OUT":
+			return Vector2(89, 52)       # 정문 현관 바깥
 	return Vector2(-1, -1)
 
 
-## 지금 위치: 바라보는 방향의 화살표 + 퍼지는 고리
-func _draw_me(fit: Array, wd: Dictionary, fl_id: String, scale_k: float) -> void:
-	var tile := _tile(wd)
-	var dot := Vector2(-1, -1)
-	if fl_id.ends_with("F") and tile.x >= 0:
-		dot = _map(tile, fit)
-	elif fl_id == "R":
-		dot = _map(Vector2(82, 31), fit)
-	elif fl_id == "DORM":
-		dot = _map(Vector2(30, 4), fit)
-	elif fl_id == "OUT":
-		dot = _map(Vector2(89, 51), fit)
-	if dot.x < 0:
+func _draw() -> void:
+	if not _visible_now():
 		return
-	var ph := fmod(t, 1.4) / 1.4
-	draw_arc(dot, (3.0 + ph * 7.0) * scale_k, 0, TAU, 20, Color(P.UI_SIGNAL, 0.8 * (1.0 - ph)), 1.5)
-	var dirs := [Vector2(0, 1), Vector2(0, -1), Vector2(-1, 0), Vector2(1, 0)]
-	var face: int = main.world.player.facing if (wd.get("hall", false) and main.world.player) else 1
-	var dv: Vector2 = dirs[face]
-	var k := 4.2 * scale_k
-	var tip := dot + dv * k
-	var l := dot - dv * k * 0.6 + dv.orthogonal() * k * 0.75
-	var r := dot - dv * k * 0.6 - dv.orthogonal() * k * 0.75
-	var back := dot - dv * k * 0.25
-	draw_colored_polygon(PackedVector2Array([tip + dv, l + (l - dot).normalized(), back - dv, r + (r - dot).normalized()]), P.NIGHT_950)
-	draw_colored_polygon(PackedVector2Array([tip, l, back, r]), P.UI_SIGNAL)
-	draw_colored_polygon(PackedVector2Array([tip, l, back]), Color("ff8a9a"))
-
-
-func _draw_big() -> void:
+	var sp: Vector2 = main.world.player.get_global_transform_with_canvas().origin if main.world.player else Vector2.ZERO
 	var f: Font = Game.font
-	draw_rect(Rect2(0, 0, 640, 480), Color(P.NIGHT_950, 0.72))
-	_panel(BIG_PANEL)
-	var wd := _where()
-	var here: String = wd.get("floor", "?")
-	var title := "본관 %s층 안내도" % big_floor[0]
-	draw_string(f, BIG_PANEL.position + Vector2(18, 32), title, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FL, P.UI_ACCENT)
-	var sub := "지금: " + _where_text(here, _tile(wd), wd.get("hall", false))
-	draw_string(f, BIG_PANEL.position + Vector2(18, 50), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_MUTED)
-	_floor_buttons(Rect2(BIG_PANEL.end.x - 36, BIG_PANEL.position.y + 70, 22, 220), big_floor)
-	var fit := _fit(BIG_AREA)
-	_draw_plan(fit, true, big_floor, true)
-	if big_floor == here:
-		_draw_me(fit, wd, here, 2.0)
-	# 범례
-	var ly := BIG_PANEL.end.y - 16
-	var lx := BIG_PANEL.position.x + 18
-	for item in [["glow", "불이 새는 곳"], ["open", "들어갈 수 있음"], ["locked", "잠김"], ["stairs", "계단"]]:
-		var c: Color = {"glow": COL_GOLD, "open": P.PAPER, "locked": P.UI_LINE, "stairs": Color("7fd0ff")}[item[0]]
-		draw_circle(Vector2(lx + 4, ly - 4), 3.5, c)
-		draw_string(f, Vector2(lx + 12, ly), item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_INK)
-		lx += 18 + f.get_string_size(item[1], HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS).x + 14
-	draw_string(f, Vector2(BIG_PANEL.end.x - 220, ly), "↑↓ 다른 층   M 닫기", HORIZONTAL_ALIGNMENT_RIGHT, 200, Game.FS, P.UI_MUTED)
+	var th: Dictionary = UI.BOX
+	var wd: Dictionary = main.world.data.get("where", {})
+	var fl_id: String = wd.get("floor", "?")
+	var tile := Vector2(-1, -1)
+	if wd.get("hall", false) and main.world.player:
+		tile = main.world.player.position / 32.0
+	elif wd.has("pos"):
+		tile = Vector2(wd["pos"][0] + 0.5, wd["pos"][1] + 0.5)
+	if big:
+		modulate.a = 1.0
+		_draw_big(fl_id, tile, wd.get("hall", false))
+		return
+	modulate.a = 0.3 if PANEL.grow(24).has_point(sp) else 1.0
+	# 작은 지도 창
+	UI.panel(self, PANEL, th, null, true, 2.0)
+	var on_plan := fl_id.ends_with("F")
+	_draw_plan(Section.FLOORS[_floor_index(fl_id)]["id"], on_plan, MAP_AREA)
+	# 층 표시 (1F~5F 다섯 칸, 지금 층이 노랗게)
+	for i in Section.FLOORS.size():
+		var id: String = Section.FLOORS[i]["id"]
+		var r := Rect2(PANEL.position.x + 6 + i * 14, PANEL.position.y + 4, 14, 14)
+		_floor_cell(r, id[0], id == fl_id, th)
+	# 옥상 · 기숙사 · 바깥 표시
+	var extra := {"R": "옥상", "DORM": "기숙사", "OUT": "바깥"}
+	var ex_x := PANEL.position.x + 82
+	for k in ["R", "DORM", "OUT"]:
+		_floor_cell(Rect2(ex_x, PANEL.position.y + 4, 14, 14), extra[k].substr(0, 1), fl_id == k, th)
+		ex_x += 14
+	draw_rect(Rect2(PANEL.position.x + 6, PANEL.position.y + 20, PANEL.size.x - 12, 2), th["line"])
+	# 현재 위치 점
+	var dt := _dot_tile(fl_id, tile)
+	if dt.x >= 0:
+		_draw_dot(_to_mini(dt), 4.0)
+	draw_rect(Rect2(PANEL.position.x + 6, PANEL.end.y - 20, PANEL.size.x - 12, 2), th["line"])
+	draw_string(f, Vector2(PANEL.position.x + 8, PANEL.end.y - 5), _where_text(fl_id, tile, wd.get("hall", false)), HORIZONTAL_ALIGNMENT_LEFT, PANEL.size.x - 14, Game.FS, th["ink"])
+
+
+## 층 칸 하나: 지금 있는 곳은 노란 칸에 진한 글자
+func _floor_cell(r: Rect2, label: String, me: bool, th: Dictionary) -> void:
+	if me:
+		draw_rect(r, th["accent"])
+	draw_string(Game.font, r.position + Vector2(1, 12), label, HORIZONTAL_ALIGNMENT_CENTER, 12, Game.FS, th["on_accent"] if me else th["edge"])
+
+
+## 지금 위치: 빨간 네모가 깜빡인다 (도트 느낌이 나게 원 대신 네모)
+func _draw_dot(p: Vector2, r: float) -> void:
+	var q := (p / 2.0).round() * 2.0
+	var on := int(t * 3.0) % 2 == 0
+	var k := r + (2.0 if on else 0.0)
+	draw_rect(Rect2(q - Vector2(k, k), Vector2(k, k) * 2.0), P.NIGHT_950)
+	draw_rect(Rect2(q - Vector2(k - 2, k - 2), Vector2(k - 2, k - 2) * 2.0), P.UI_SIGNAL)
+	draw_rect(Rect2(q - Vector2(k - 2, k - 2), Vector2(2, 2)), Color(P.PAPER, 0.8))
+
+
+## 그 층의 지도 그림을 그린다. 평면이 없는 곳(옥상 등)에서는 흐리게.
+func _draw_plan(floor_id: String, active: bool, area: Rect2) -> void:
+	var info: Dictionary = MapArt.FLOORS.get(floor_id, {})
+	var path: String = info.get("big" if area == BIG_AREA else "mini", "")
+	if not _tex.has(path):
+		_tex[path] = load(path) if path != "" and ResourceLoader.exists(path) else null
+	var tex: Texture2D = _tex[path]
+	if tex != null:
+		draw_texture_rect(tex, Rect2(area.position, tex.get_size() * 2.0), false, Color(1, 1, 1, 1.0 if active else 0.35))
+
+
+# ---------------------------------------------------------------- 전체 지도 (M)
+func _draw_big(fl_id: String, tile: Vector2, hall: bool) -> void:
+	var f: Font = Game.font
+	var fs: int = Game.FS
+	var th: Dictionary = UI.BOX
+	draw_rect(Rect2(Vector2.ZERO, Vector2(640, 480)), Color(P.NIGHT_950, 0.6))
+	UI.panel(self, BIG_PANEL, th)
+	var here := _floor_index(fl_id)
+	var vid: String = Section.FLOORS[view]["id"]
+	# 제목과 층 칸 (지금 있는 층 = 노란 칸, 보고 있는 층 = 진한 테두리)
+	var head := UI.tab(self, BIG_PANEL.position + Vector2(14, -6), "학교 지도", P.VIOLET_500, P.PAPER, th, fs * 2)
+	draw_string(f, Vector2(head.end.x + 12, BIG_PANEL.position.y + 30), "%s층" % vid[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs * 2, th["ink"])
+	for i in Section.FLOORS.size():
+		var id: String = Section.FLOORS[i]["id"]
+		var r := Rect2(BIG_PANEL.end.x - 14 - (Section.FLOORS.size() - i) * 36, BIG_PANEL.position.y + 10, 32, 22)
+		var me := i == here and fl_id.ends_with("F")
+		if i == view:
+			UI.chip(self, r, th["ink"])
+			UI.chip(self, r.grow(-2), th["accent"] if me else th["panel"])
+		else:
+			UI.chip(self, r, th["accent"] if me else th["panel2"])
+		draw_string(f, r.position + Vector2(0, 16), id, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, th["on_accent"] if me else (th["ink"] if i == view else th["muted"]))
+	draw_rect(Rect2(BIG_PANEL.position.x + 10, BIG_AREA.position.y - 10, BIG_PANEL.size.x - 20, 2), th["line"])
+
+	var hall_id: String = Section.FLOORS[view]["hall"]
+	_draw_plan(vid, true, BIG_AREA)
+	var doors := _hall_doors(hall_id)
+	_layout_labels(doors)          # 잠긴 곳은 이야기 진행에 따라 바뀌므로 볼 때마다 자리를 다시 잡는다
+	for d in doors:
+		var p := (_to_mini(d["pos"], BIG_AREA) / 2.0).round() * 2.0
+		var col: Color = th["accent2"] if d["stairs"] else (th["edge"] if _locked(d["info"]) else th["ink"])
+		if d["stairs"]:
+			draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), th["panel"])
+			draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), col)
+		else:
+			draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), th["panel"] if _locked(d["info"]) else th["ink"])
+		# 방이 색으로 보이므로 번호는 들어갈 수 있는 곳과 계단에만 단다 (잠긴 곳까지 달면 글자가 지도를 덮는다)
+		if not d.has("rect") or (_locked(d["info"]) and not d["stairs"]):
+			continue
+		var r: Rect2 = d["rect"]
+		# 글자가 문에서 멀리 밀려났으면 가는 선으로 잇는다
+		var q := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+		if q.distance_to(p) > 10.0:      # 2px 굵기로 세로 → 가로 (사선을 쓰지 않는다)
+			q = (q / 2.0).round() * 2.0
+			draw_rect(Rect2(p.x - 1, minf(p.y, q.y), 2, absf(q.y - p.y)), th["edge"])
+			draw_rect(Rect2(minf(p.x, q.x) - 1, q.y - 1, absf(q.x - p.x) + 2, 2), th["edge"])
+		var back := Rect2(((r.position - Vector2(2, 2)) / 2.0).round() * 2.0, ((r.size + Vector2(4, 4)) / 2.0).ceil() * 2.0)
+		draw_rect(back.grow(2), col)
+		draw_rect(back, th["panel"])
+		draw_string(f, r.position + Vector2(0, 11), d["short"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	# 구역 이름
+	for lb in BIG_LABELS:
+		var r2 := _label_rect(lb[0], _art_to_screen(Vector2(lb[1], lb[2]), BIG_AREA), Vector2.ZERO)
+		draw_string(f, r2.position + Vector2(0, 11), lb[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, th["accent_text"])
+
+	# 지금 위치
+	var near := ""
+	if view == here:
+		var dt := _dot_tile(fl_id, tile)
+		if dt.x >= 0:
+			_draw_dot(_to_mini(dt, BIG_AREA), 6.0)
+		if fl_id.ends_with("F") and tile.x >= 0:
+			near = _near_door(doors, tile, 3.5 if hall else 1.5)
+	var line := "지금: " + _where_text(fl_id, tile, hall)
+	if near != "":
+		line += "  ·  %s %s" % [near, "앞" if hall else ""]
+	if view != here:
+		line = "%s층을 보는 중  (지금: %s)" % [vid[0], _where_text(fl_id, tile, hall)]
+	var fy := BIG_PANEL.end.y - 30
+	draw_rect(Rect2(BIG_PANEL.position.x + 10, fy - 18, BIG_PANEL.size.x - 20, 2), th["line"])
+	draw_string(f, Vector2(BIG_PANEL.position.x + 14, fy), line.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, BIG_PANEL.size.x - 28, fs, th["ink"])
+	draw_string(f, Vector2(BIG_PANEL.position.x + 28, fy + 18), "계단   번호 = 들어갈 수 있는 곳", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, th["muted"])
+	draw_rect(Rect2(BIG_PANEL.position.x + 14, fy + 8, 8, 8), th["accent2"])
+	var kx := BIG_PANEL.end.x - 236
+	UI.keys(self, Vector2(kx, fy + 18), [["← →", "다른 층"], ["M", "닫기"], ["X", "닫기"]], th)
+
+
+func _locked(info: Dictionary) -> bool:
+	if info.get("locked", false):
+		return true
+	return info.has("need_flag") and not Game.flag(info["need_flag"])
+
+
+## 가장 가까운 문의 이름 (dist 칸 안에 없으면 "")
+func _near_door(doors: Array, tile: Vector2, dist: float) -> String:
+	var best := ""
+	var bd := dist
+	for d in doors:
+		var dd: float = (d["pos"] as Vector2).distance_to(tile)
+		if dd < bd:
+			bd = dd
+			best = d["label"]
+	return best
+
+
+## 복도 방 데이터의 지도에서 이름표가 있는 문을 찾아 [{pos, dir, label, short, stairs, info, show}] 로 만든다.
+##   pos = 문 칸들의 가운데 (칸 좌표), dir = 복도 바닥에서 문 쪽으로 향하는 방향 (글자를 그쪽에 놓는다)
+func _hall_doors(hall_id: String) -> Array:
+	if _doors.has(hall_id):
+		return _doors[hall_id]
+	var room: Dictionary = Rooms.get_room(hall_id)
+	var info_of: Dictionary = room.get("doors", {})
+	var rows: Array = room.get("map", [])
+	var groups: Array = []
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			var ch := row[x]
+			if not info_of.has(ch) or not info_of[ch].has("label"):
+				continue
+			var g: Dictionary = {}
+			for h in groups:
+				var last: Vector2i = h["last"]
+				if h["ch"] == ch and absi(last.x - x) <= 2 and absi(last.y - y) <= 2:
+					g = h
+					break
+			if g.is_empty():
+				g = {"ch": ch, "cells": []}
+				groups.append(g)
+			g["cells"].append(Vector2i(x, y))
+			g["last"] = Vector2i(x, y)
+	var out: Array = []
+	for g in groups:
+		var info: Dictionary = info_of[g["ch"]]
+		var sum := Vector2.ZERO
+		var away := Vector2.ZERO
+		for cell in g["cells"]:
+			sum += Vector2(cell) + Vector2(0.5, 0.5)
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					if _cell(rows, cell.x + dx, cell.y + dy) == ".":
+						away -= Vector2(dx, dy)
+		var pos: Vector2 = sum / float(g["cells"].size())
+		var short := _short_label(info)
+		# 같은 글자가 바로 옆에 또 있으면 (남녀 화장실 등) 글자는 한 번만
+		var show := true
+		for o in out:
+			if o["short"] == short and (o["pos"] as Vector2).distance_to(pos) < 6.0:
+				show = false
+				break
+		out.append({
+			"pos": pos,
+			"dir": away.normalized() if away.length() > 0.1 else Vector2.DOWN,
+			"label": info["label"],
+			"short": short,
+			"stairs": info.get("style", "") == "stairs",
+			"info": info,
+			"show": show,
+		})
+	_doors[hall_id] = out
+	return out
+
+
+## 큰 지도에서 글자 자리("rect")를 정한다: 문에서 방 쪽으로 비켜 놓고,
+## 이미 놓은 글자(구역 이름 포함)와 겹치면 같은 방향으로 한 줄씩 더 민다.
+func _layout_labels(doors: Array) -> void:
+	var placed: Array = []
+	for lb in BIG_LABELS:
+		placed.append(_label_rect(lb[0], _art_to_screen(Vector2(lb[1], lb[2]), BIG_AREA), Vector2.ZERO))
+	for d in doors:
+		d.erase("rect")
+		if not d["show"] or (_locked(d["info"]) and not d["stairs"]):
+			continue
+		var p := _to_mini(d["pos"], BIG_AREA)
+		# 문이 난 방향도 지도 그림의 방향으로 옮긴다 (사선 복도는 그림에서 기울기가 다르다)
+		var dir: Vector2 = (_to_mini(d["pos"] + d["dir"] * 2.0, BIG_AREA) - p).normalized()
+		if dir == Vector2.ZERO:
+			dir = d["dir"]
+		var r := Rect2()
+		for k in 4:
+			r = _label_rect(d["short"], p + dir * (16.0 + 18.0 * k), dir)
+			var hit := false
+			for o in placed:
+				if (o as Rect2).grow(5.0).intersects(r):
+					hit = true
+					break
+			if not hit:
+				break
+		placed.append(r)
+		d["rect"] = r
+
+
+## 글자 상자: anchor 에서 dir 쪽으로 붙는다 (dir 이 0 이면 anchor 가 가운데)
+func _label_rect(text: String, anchor: Vector2, dir: Vector2) -> Rect2:
+	var tw := Game.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS).x
+	var c := anchor + Vector2(dir.x * tw / 2.0, dir.y * 6.0)
+	var x := clampf(c.x - tw / 2.0, BIG_PANEL.position.x + 6, BIG_PANEL.end.x - 6 - tw)
+	return Rect2(x, c.y - 6.0, tw, 12.0)
+
+
+static func _cell(rows: Array, x: int, y: int) -> String:
+	if y < 0 or y >= rows.size():
+		return "#"
+	var r: String = rows[y]
+	if x < 0 or x >= r.length():
+		return "#"
+	return r[x]
+
+
+## 지도에 적을 짧은 이름: "S503 지구과학실험실1" -> "S503", "↓ 4층" -> "↓4층", 화장실 -> "WC"
+static func _short_label(info: Dictionary) -> String:
+	var label: String = info["label"]
+	if info.get("style", "") == "stairs":
+		return label.replace(" ", "")
+	var first := label.split(" ")[0]
+	if first.length() >= 2 and "ASM".contains(first[0]) and first[1].is_valid_int():
+		return first
+	if label.contains("화장실"):
+		return "WC"
+	return first
 
 
 func _where_text(fl_id: String, tile: Vector2, hall: bool) -> String:
@@ -371,8 +456,4 @@ func _where_text(fl_id: String, tile: Vector2, hall: bool) -> String:
 		part = "A동"
 	elif tile.x < 27 and tile.y > 48:
 		part = "수학 구역"
-	if not hall and main.world:
-		var nm: String = main.world.data.get("name", "")
-		var short := nm.split(" - ")[0]
-		return "%s %s · %s" % [fl_id, part, short.get_slice(" ", short.get_slice_count(" ") - 1)]
-	return "%s %s" % [fl_id, part]
+	return "%s %s%s" % [fl_id, part, "" if hall else " (안)"]

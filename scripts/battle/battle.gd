@@ -2,30 +2,67 @@ extends Node2D
 ## 전투 화면: 언더테일식 턴 메뉴 + 동방식 탄막 회피.
 ## 적마다 다른 부분(대사, 행동, 탄막)은 scripts/battle/enemies/*.gd 에 있다.
 ##
-## 한 턴의 흐름:  메뉴(싸운다/행동/아이템/자비) → 적의 말풍선 → 탄막 피하기 → 다시 메뉴
+## 한 턴의 흐름:  메뉴(계속 전투/대화/아이템/화해) → 적의 말풍선 → 패턴(탄막을 피하면서 Z 로 쏜다) → 다시 메뉴
+## 패턴은 적의 HP 한 칸을 다 깎거나, 정해진 시간을 버티면 끝난다. 그러면 메뉴에서 다음 행동을 고른다.
+##
+## 화면 배치 (시안: '전투 화면 UI 시안'):  왼쪽 칸 = 적 초상화·이름·HP / 가운데 = 탄막 전장 / 오른쪽 칸 = 내 초상화·스탯·대사 칸·행동 단추
+## 그림은 art/battle_ui/ 의 PNG 를 쓴다 (원본은 같은 이름의 .aseprite).
+## 화면 비율을 바꾸려면 아래 SCREEN_W / SCREEN_H / SIDE_W 만 고치면 나머지 자리가 따라온다.
+##
+## 이 노드는 가운데 전장만 그린다. 전장은 절반 해상도(150×240)로 그려서 2배로 키운다:
+## 탄·적·하트·효과가 모두 '그림 1픽셀 = 화면 2×2' 격자에 맞는다 (docs/RESTRUCTURE.md 5장).
+## 좌표는 예전과 같은 화면 좌표(640×480)를 그대로 쓴다. 줄이는 것은 mount() 가 만든 SubViewport 가 한다.
+## 양옆 칸·말풍선·글자는 scripts/battle/battle_hud.gd 가 그 위에 1배로 그린다.
 const P = preload("res://scripts/art/palette.gd")
+const Kit = preload("res://scripts/ui/ui_kit.gd")
 
 signal finished(result: String)     # "spared" / "killed" / "fled"
 signal step(value)
+signal intro_done                   # 시작 연출이 끝나 필드를 가려도 될 때
 
 const Art = preload("res://scripts/art/art.gd")
+const FxSheet = preload("res://scripts/art/fx_sheet.gd")
 const Bullet = preload("res://scripts/battle/bullet.gd")
 const Laser = preload("res://scripts/battle/laser.gd")
 const Items = preload("res://data/items.gd")
 const Enemies = preload("res://scripts/battle/enemies.gd")
 
-const MENU_BOX := Rect2(32, 250, 576, 140)
-const DEFAULT_ATTACK_BOX := Rect2(180, 215, 280, 175)
-const BUTTONS := ["싸운다", "행동", "아이템", "자비"]
+const SCREEN_W := 640.0
+const SCREEN_H := 480.0
+const SIDE_W := 170.0                 # 양옆 정보 칸의 너비
+const RIGHT_X := SCREEN_W - SIDE_W    # 오른쪽 칸이 시작하는 곳
+const FIELD := Rect2(SIDE_W, 0.0, SCREEN_W - SIDE_W * 2.0, SCREEN_H)   # 가운데 탄막 전장
+const PORTRAIT := 128.0               # 초상화 한 변
+const DIALOG := Rect2(RIGHT_X + 6.0, 236.0, SIDE_W - 12.0, 172.0)      # 오른쪽 칸의 대사 칸
+const DIALOG_W := SIDE_W - 12.0 - 16.0
+const DIALOG_LINES := 10
+const DEFAULT_ATTACK_BOX := FIELD     # 하트가 움직이는 범위. 적이 b.attack_box 로 줄일 수 있다
+const ENEMY_SCALE := 0.6              # 그림 파일이 없는 적(코드로 그린 적)을 전장에 놓을 때의 배율
+const ART := "res://art/battle_ui/"
+const ART_PX2 := "res://art/battle_ui/px2/"   # 2배 픽셀 원본. 같은 이름이 여기 있으면 이것을 2배로 그린다
+const BUTTONS := ["계속 전투", "대화", "아이템", "화해"]
+const ICONS := ["icon_fight", "icon_talk", "icon_item", "icon_mercy"]
 const SOUL_SPEED := 165.0
 const SOUL_FOCUS_SPEED := 65.0    # Shift 를 누르고 있을 때
 const SOUL_R := 2.5               # 실제 피격 판정 (하트 그림보다 훨씬 작다)
 const GRAZE_GAIN := 4.0           # 스칠 때마다 차는 집중 게이지
 const BOMB_COST := 50.0           # 폭탄에 드는 게이지
+const SHOT_GAP := 0.1             # Z 를 누르고 있을 때 탄이 나가는 간격(초)
+const SHOT_SPEED := 520.0
+const SHOT_POWER := 0.03          # 탄 한 발의 피해 = (공격력 - 적 방어) × 이 값. 1초 내내 맞히면 그 10배
+const ENEMY_HIT := Vector2(24, 34)   # 내 탄이 적에게 맞는 범위 (적 위치에서 좌우·위아래)
+const MOB_RATE := 1.4             # 보스가 아닌 적(잡몹)은 탄 묶음이 이만큼 더 자주 나온다 (난이도 배율에 더 곱한다)
+const EXTRA_KINDS := 5            # 추가 패턴의 종류 수 (_extra_patterns)
+
+# 시작 연출: 필드가 보이는 채로 양옆 칸이 밖에서 밀려 들어오고, 가운데 전장이 서서히 덮인다.
+const INTRO_SLIDE := 0.45         # 양옆 칸이 들어오는 시간
+const INTRO_SETTLE := 0.3         # 다 들어온 뒤 잠깐 멈추는 시간
 
 var main: Node
 var enemy_id := ""
 var enemy
+var intro_from := Rect2()      # 필드에서 바로 시작할 때 main 이 넣어 준다. 비어 있으면 연출 없이 시작
+var intro_k := 1.0             # 시작 연출 진행 (0 = 칸이 화면 밖, 1 = 제자리)
 
 var mode := ""
 var mode_t := 0.0
@@ -33,18 +70,20 @@ var input_frame := 0
 var t := 0.0
 var turn := 0
 
-var box := MENU_BOX
+var box := FIELD
 var attack_box := DEFAULT_ATTACK_BOX
-var enemy_pos := Vector2(320, 135)
+var enemy_pos := Vector2(SCREEN_W / 2.0, 58)
 var shake := 0.0
 var flash := 0.0
 var enemy_alpha := 1.0
 var screen_shake := 0.0
 var particles: Array = []
+var effects: Array = []          # 시트 효과 (FxSheet): {"id", "pos", "t", "len", "scale"}
 var bubble := ""
 
 var btn := 0
 var flavor := ""
+var flavor_wrapped := ""
 var flavor_shown := 0.0
 
 var list_opts: Array = []
@@ -57,12 +96,19 @@ var text_idx := 0
 var text_cur := ""
 var text_shown := 0.0
 
-var fight_x := 0.0
-var fight_done_t := -1.0
+var shots: Array = []          # 내가 쏜 탄의 위치들
+var shot_cd := 0.0
+var shot_side := 1.0
+var dmg_acc := 0.0             # 아직 HP 1 이 안 된 피해
+var dealt := 0                 # 이번 패턴에서 준 피해
+var seg_floor := 0             # 적 HP 가 여기까지 내려가면 이번 패턴이 끝난다
+var sway_t := 0.0
+var extra_t: Array = [0.0, 0.0]   # 추가 패턴(난이도 보통·어려움)마다의 타이머
+var extra_spin := 0.0
 var dmg_label := ""
 var dmg_timer := 0.0
 
-var soul := Vector2(320, 300)
+var soul := Vector2(SCREEN_W / 2.0, 360)
 var soul_moving := false
 var invuln := 0.0
 var gauge := 0.0
@@ -89,30 +135,75 @@ var hits_this_attack := 0
 var ally_queue: Array = []      # 최종전에서 도와주러 오는 동료들 (Game.allies 에서 복사)
 var ally_shield := 0            # 동료가 막아 주는 피격 횟수
 
+var _tex := {}
+var _px2 := {}                  # px2 폴더에서 읽은 그림 이름
+var bg_view: Node2D             # 전장 바탕 (이 노드보다 뒤에 그려진다)
+var enemy_view: Node2D          # 전장의 적 (바탕 위, 탄 아래)
+
+
+## 전투 화면을 세운다: 절반 해상도 전장(SubViewport) 안에 node 를 넣고, 그 위에 양옆 칸(HUD)을 얹는다.
+## 돌려준 뿌리 노드를 queue_free 하면 전부 사라진다.
+static func mount(parent: Node, node: Node2D) -> Node:
+	var root := Node2D.new()
+	var holder := SubViewportContainer.new()
+	holder.position = FIELD.position
+	holder.size = FIELD.size
+	holder.stretch = true
+	holder.stretch_shrink = 2
+	holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vp := SubViewport.new()
+	vp.transparent_bg = true          # 시작 연출 동안 뒤의 필드가 비쳐 보인다
+	holder.add_child(vp)
+	vp.add_child(node)
+	root.add_child(holder)
+	var hud: Node2D = load("res://scripts/battle/battle_hud.gd").new()
+	hud.b = node
+	root.add_child(hud)
+	parent.add_child(root)
+	# 화면 좌표를 그대로 쓰되 절반으로 줄여 그린다 (트리에 들어간 뒤에 정해야 한다)
+	vp.canvas_transform = Transform2D(0.0, Vector2(0.5, 0.5), 0.0, -FIELD.position * 0.5)
+	return root
+
 
 func _ready() -> void:
 	items_backup = Game.items.duplicate()
 	ally_queue = Game.allies.duplicate(true)
 	enemy = Enemies.create(enemy_id)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	bg_view = Node2D.new()
+	bg_view.show_behind_parent = true
+	bg_view.draw.connect(_draw_field_bg)
+	add_child(bg_view)
+	enemy_view = Node2D.new()
+	enemy_view.show_behind_parent = true
+	enemy_view.draw.connect(_draw_enemy)
+	add_child(enemy_view)
 	run.call_deferred()
 
 
 # ================================================================ 전투 진행 (코루틴)
 func run() -> void:
+	if intro_from.has_area():
+		await _intro()
+	else:
+		intro_done.emit()
 	while true:
 		Snd.play_music(enemy.music)
 		turn = 0
 		gauge = 0.0
 		graze_total = 0
 		enemy_alpha = 1.0
-		box = MENU_BOX
+		box = FIELD
 		bullets.clear()
 		lasers.clear()
+		effects.clear()
 		force_end = ""
 		ui_hide = {}
 		dark = 0.0
 		beat_clock = 0.0
-		flavor = enemy.intro()
+		_set_flavor(enemy.intro())
 		var result: String = await _battle_loop()
 		if result != "retry":
 			mode = "done"
@@ -135,6 +226,9 @@ func _battle_loop() -> String:
 		if Game.hp <= 0:
 			await _game_over()
 			return "retry"
+		if enemy.hp <= 0:
+			await _kill()
+			return "killed"
 	return ""
 
 
@@ -149,12 +243,7 @@ func _player_turn() -> String:
 			return "spared"
 		match b:
 			0:
-				# 공격 막대가 움직이는 동안 X 를 누르면 공격을 취소하고 메뉴로 돌아간다 (자비 등으로 바꿀 수 있다)
-				if not await _fight():
-					continue
-				if enemy.hp <= 0:
-					await _kill()
-					return "killed"
+				# 계속 전투: 바로 다음 패턴으로
 				return ""
 			1:
 				var i: int = await pick(enemy.acts)
@@ -207,6 +296,10 @@ func _enemy_turn() -> void:
 	note = ""
 	dark = 0.0
 	hits_this_attack = 0
+	dealt = 0
+	shots.clear()
+	seg_floor = _seg_floor()
+	extra_t = [0.8, 1.6]
 	enemy.pt = 0.0
 	enemy.begin_attack(self)
 	var tw := create_tween()
@@ -218,12 +311,33 @@ func _enemy_turn() -> void:
 	await step
 	bullets.clear()
 	lasers.clear()
+	shots.clear()
 	dark = 0.0
+	if dealt > 0:
+		enemy.on_hurt(self, dealt)
+		dmg_label = str(dealt)
+		dmg_timer = 1.2
+		if enemy.hp <= seg_floor:
+			# HP 한 칸을 다 깎았다
+			shake = 0.5
+			flash = 0.15
+			Snd.play("hit")
 	var tw2 := create_tween()
-	tw2.tween_property(self, "box", MENU_BOX, 0.25)
+	tw2.tween_property(self, "box", FIELD, 0.25)
 	enemy.end_attack(self)
-	flavor = enemy.flavor(self)
+	_set_flavor(enemy.flavor(self))
 	_ally_help()
+
+
+## 시작 연출: 양옆 칸이 밖에서 밀려 들어오고 전장이 덮인다. 다 덮이면 intro_done 을 알려 필드를 숨기게 한다.
+func _intro() -> void:
+	intro_k = 0.0
+	_set_mode("intro")
+	var tw := create_tween()
+	tw.tween_property(self, "intro_k", 1.0, INTRO_SLIDE).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(INTRO_SETTLE)
+	await tw.finished
+	intro_done.emit()
 
 
 ## 살려 준 이들이 도와주러 온다 (두 턴에 한 명씩)
@@ -239,16 +353,18 @@ func _ally_help() -> void:
 		_:
 			Game.heal(int(a.get("amount", 15)))
 	Snd.play("heal")
-	flavor = a.get("line", "* 누군가 도와주러 왔다.")
+	_set_flavor(a.get("line", "* 누군가 도와주러 왔다."))
 
 
-## 공격하면 true, X 로 취소하면 false
-func _fight() -> bool:
-	fight_x = 0.0
-	fight_done_t = -1.0
-	_set_mode("fight")
-	var v: int = await step
-	return v >= 0
+## 적의 HP 막대는 몇 칸인가 (보스 4칸, 그 밖에는 2칸)
+func _segs() -> int:
+	return 4 if enemy.boss else 2
+
+
+## 지금 깎고 있는 칸의 바닥. HP 가 여기까지 내려가면 패턴이 끝난다.
+func _seg_floor() -> int:
+	var size := float(enemy.max_hp) / _segs()
+	return maxi(0, int(floor((ceil(enemy.hp / size) - 1.0) * size)))
 
 
 func _use_item(i: int) -> void:
@@ -263,6 +379,7 @@ func _use_item(i: int) -> void:
 
 func _spare() -> void:
 	enemy_alpha = 0.45
+	effect("spare", enemy_pos, -1.0, 2.0)
 	Snd.play("correct")
 	var gain := 3 if enemy.boss else 1
 	Game.emotion += gain
@@ -276,7 +393,7 @@ func _spare() -> void:
 func _kill() -> void:
 	for i in 80:
 		particles.append({
-			"pos": enemy_pos + Vector2(randf_range(-40, 40), randf_range(-80, 60)),
+			"pos": enemy_pos + Vector2(randf_range(-30, 30), randf_range(-40, 40)),
 			"vel": Vector2(randf_range(-30, 30), randf_range(-60, -10)),
 			"a": randf_range(0.8, 1.4),
 		})
@@ -299,14 +416,14 @@ func _game_over() -> void:
 
 
 # ---------------------------------------------------------------- 적 스크립트가 쓰는 함수
-## 아래 상자에 문장을 차례로 보여 준다.
+## 오른쪽 대사 칸에 문장을 차례로 보여 준다.
 func say(lines: Array) -> void:
 	if lines.is_empty():
 		return
-	# 3줄을 넘는 문장은 여러 쪽으로 나눈다 (창을 넘지 않게)
+	# 대사 칸을 넘는 문장은 여러 쪽으로 나눈다
 	text_lines = []
 	for one in lines:
-		text_lines.append_array(Game.pages(str(one), MENU_BOX.size.x - 48, Game.FL))
+		text_lines.append_array(Game.pages(str(one), DIALOG_W, Game.FS, DIALOG_LINES))
 	text_idx = 0
 	_set_text()
 	_set_mode("text")
@@ -404,14 +521,33 @@ func beat_len() -> float:
 
 
 func ring(center: Vector2, n: int, speed: float, r: float, col: Color, offset := 0.0, shape := 0) -> Array:
+	# 난이도가 높으면 한 고리의 탄이 더 많다 (살려 줄 수 있게 된 적의 느긋한 탄은 그대로)
+	n = dense(n)
 	var out: Array = []
 	for i in n:
 		out.append(add(center, Vector2.RIGHT.rotated(offset + TAU * i / n) * speed, r, col, shape))
 	return out
 
 
+## 난이도 단계: 0 쉬움, 1 보통, 2 어려움. 적 스크립트가 "보통부터는 한 줄 더" 같은 차이를 둘 때 쓴다.
+func level() -> int:
+	return Game.difficulty
+
+
+## 한 묶음의 탄 개수 n 을 난이도에 맞게 늘린다 (쉬움 1배, 보통 1.25배, 어려움 1.5배). b.ring 은 알아서 이걸 쓴다.
+func dense(n: int) -> int:
+	if enemy.spareable:
+		return n
+	return int(round(n * Game.DIFF_DENSITY[Game.difficulty]))
+
+
 func aim(from: Vector2) -> float:
 	return (soul - from).angle()
+
+
+## 시트 효과 하나 띄우기 (scripts/art/fx_sheet.gd). len 을 주지 않으면 효과 한 번 길이만큼.
+func effect(id: String, pos: Vector2, len := -1.0, scale := 1.0) -> void:
+	effects.append({"id": id, "pos": pos, "t": 0.0, "len": len if len > 0.0 else FxSheet.length(id), "scale": scale})
 
 
 ## 턴이 지날수록 조금씩 빨라지는 배율
@@ -433,8 +569,13 @@ func _set_mode(m: String) -> void:
 	input_frame = Engine.get_process_frames()
 
 
+func _set_flavor(s: String) -> void:
+	flavor = s
+	flavor_wrapped = Game.wrap(s, DIALOG_W, Game.FS)
+
+
 func _set_text() -> void:
-	text_cur = Game.wrap(str(text_lines[text_idx]), MENU_BOX.size.x - 48, Game.FL)
+	text_cur = Game.wrap(str(text_lines[text_idx]), DIALOG_W, Game.FS)
 	text_shown = 0.0
 
 
@@ -461,18 +602,23 @@ func _process(delta: float) -> void:
 		p["pos"] += p["vel"] * delta
 		p["a"] -= delta * 0.7
 	particles = particles.filter(func(p): return p["a"] > 0.0)
+	for e in effects:
+		e["t"] += delta
+	effects = effects.filter(func(e): return e["t"] < e["len"])
 	queue_redraw()
+	_update_views()
 	_dev_keys()
 	_update_beat(delta)
 
 	match mode:
 		"menu":
-			flavor_shown = minf(flavor_shown + delta * 45.0, flavor.length())
-			if Input.is_action_just_pressed("move_left"):
-				btn = (btn + 3) % 4
+			flavor_shown = minf(flavor_shown + delta * 45.0, flavor_wrapped.length())
+			# 단추는 2×2: 좌우로 옆 칸, 위아래로 윗줄·아랫줄
+			if Input.is_action_just_pressed("move_left") or Input.is_action_just_pressed("move_right"):
+				btn ^= 1
 				Snd.play("move")
-			elif Input.is_action_just_pressed("move_right"):
-				btn = (btn + 1) % 4
+			elif Input.is_action_just_pressed("move_up") or Input.is_action_just_pressed("move_down"):
+				btn ^= 2
 				Snd.play("move")
 			elif _ok():
 				Snd.play("select")
@@ -509,8 +655,6 @@ func _process(delta: float) -> void:
 						_set_text()
 			elif _back():
 				text_shown = text_cur.length()
-		"fight":
-			_process_fight()
 		"talk":
 			if _ok() or mode_t > 5.0:
 				step.emit(0)
@@ -521,6 +665,26 @@ func _process(delta: float) -> void:
 		"gameover":
 			if mode_t > 1.8 and _ok():
 				step.emit(0)
+
+
+## 뒤에 깔린 그림들(전장 바탕, 적)의 자리를 맞추고 다시 그리게 한다.
+func _update_views() -> void:
+	var show := mode != "gameover" and mode != "done"
+	bg_view.visible = show
+	enemy_view.visible = show
+	bg_view.modulate.a = intro_k
+	enemy_view.modulate.a = intro_k
+	var ep := enemy_pos
+	if shake > 0.0:
+		ep.x += sin(t * 60.0) * 6.0 * shake
+	enemy_view.position = (ep / 2.0).round() * 2.0
+	if enemy.sprite != "":
+		var k := tex_scale(enemy.sprite)
+		enemy_view.scale = Vector2(k, k)
+	else:
+		enemy_view.scale = Vector2(ENEMY_SCALE, ENEMY_SCALE)
+	bg_view.queue_redraw()
+	enemy_view.queue_redraw()
 
 
 func _update_beat(delta: float) -> void:
@@ -539,34 +703,6 @@ func _update_beat(delta: float) -> void:
 		beat_hit = true
 
 
-func _process_fight() -> void:
-	if fight_done_t < 0.0:
-		fight_x = mode_t / 1.1
-		if _back():
-			Snd.play("move")
-			step.emit(-1)
-			return
-		if _ok():
-			fight_done_t = mode_t
-			var acc := 1.0 - absf(fight_x - 0.5) * 2.0      # 1 = 정중앙
-			var power := Game.attack_power() * (1.0 + gauge / 200.0)
-			var dmg := int(round(power * (0.35 + 0.9 * acc))) - int(enemy.def)
-			dmg = maxi(dmg, 1)
-			enemy.hp = maxi(0, enemy.hp - dmg)
-			enemy.on_hurt(self, dmg)
-			dmg_label = str(dmg)
-			dmg_timer = 1.2
-			shake = 0.5
-			flash = 0.15
-			Snd.play("hit")
-		elif fight_x >= 1.0:
-			fight_done_t = mode_t
-			dmg_label = "MISS"
-			dmg_timer = 1.0
-	elif mode_t - fight_done_t > 1.0:
-		step.emit(0)
-
-
 func _process_attack(delta: float) -> void:
 	attack_t += delta
 	var dir := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down"))
@@ -578,6 +714,30 @@ func _process_attack(delta: float) -> void:
 	var inner := box.grow(-9)
 	soul = soul.clamp(inner.position, inner.end)
 
+	# 적은 패턴 동안 좌우로 천천히 움직인다 (전장 아래의 표시가 지금 위치를 알려 준다)
+	if attack_t > 0.0:
+		sway_t += delta
+		enemy_pos.x = SCREEN_W / 2.0 + sin(sway_t * 0.8) * enemy.sway
+
+	# 사격: Z 를 누르고 있는 동안 위로 탄이 나간다. 적에게 맞으면 HP 가 깎인다.
+	shot_cd -= delta
+	if Input.is_action_pressed("confirm") and shot_cd <= 0.0 and attack_t > 0.0 and attack_t < attack_len:
+		shot_cd = SHOT_GAP
+		shot_side = -shot_side
+		shots.append(soul + Vector2(3.0 * shot_side, -8.0))
+	var flying: Array = []
+	for s in shots:
+		var sp: Vector2 = s
+		sp.y -= SHOT_SPEED * delta
+		if enemy_alpha > 0.0 and absf(sp.x - enemy_pos.x) < ENEMY_HIT.x and absf(sp.y - enemy_pos.y) < ENEMY_HIT.y:
+			_shot_hit(sp)
+		elif sp.y > -10.0:
+			flying.append(sp)
+	shots = flying
+	if enemy.hp <= seg_floor:
+		step.emit(0)
+		return
+
 	# 폭탄: 게이지를 써서 화면의 탄을 전부 지운다
 	if Input.is_action_just_pressed("cancel") and gauge >= BOMB_COST and attack_t > 0.0:
 		gauge -= BOMB_COST
@@ -587,31 +747,36 @@ func _process_attack(delta: float) -> void:
 		lasers.clear()
 		invuln = 1.0
 		bomb_flash = 0.4
+		effect("bomb", soul, -1.0, 2.0)
 		Snd.play("bomb")
 
+	# 난이도: 패턴 타이머만 빠르게 돌린다. 탄 속도는 그대로이고 탄 묶음이 더 자주 나와서 촘촘해진다.
+	var rate: float = Game.DIFF_RATE[Game.difficulty] * (1.0 if enemy.boss else MOB_RATE)
+	var bd := delta
 	if attack_t >= 0.0 and attack_t < attack_len:
-		enemy.update_attack(self, delta)
+		enemy.update_attack(self, delta * rate)
+		_extra_patterns(delta)
 
 	var alive: Array = []
 	iterating = true
 	for b in bullets:
-		b.age += delta
+		b.age += bd
 		if b.age > b.life:
 			continue
 		if b.delay > 0.0:
-			b.delay -= delta
+			b.delay -= bd
 			alive.append(b)
 			continue
 		if b.fn.is_valid():
-			b.fn.call(b, delta)
+			b.fn.call(b, bd)
 		if b.curve != 0.0:
-			b.vel = b.vel.rotated(b.curve * delta)
+			b.vel = b.vel.rotated(b.curve * bd)
 		if b.accel != 0.0:
-			b.vel += b.vel.normalized() * b.accel * delta
+			b.vel += b.vel.normalized() * b.accel * bd
 		if b.gravity != 0.0:
-			b.vel.y += b.gravity * delta
-		b.pos += b.vel * delta
-		if b.pos.x < -60 or b.pos.x > 700 or b.pos.y < -60 or b.pos.y > 540:
+			b.vel.y += b.gravity * bd
+		b.pos += b.vel * bd
+		if b.pos.x < -60 or b.pos.x > SCREEN_W + 60 or b.pos.y < -60 or b.pos.y > SCREEN_H + 60:
 			continue
 		var d: float = b.pos.distance_to(soul)
 		var dangerous := true
@@ -642,9 +807,9 @@ func _process_attack(delta: float) -> void:
 	# 레이저
 	var live_lasers: Array = []
 	for l in lasers:
-		l.age += delta
+		l.age += bd
 		if l.fn.is_valid():
-			l.fn.call(l, delta)
+			l.fn.call(l, bd)
 		if l.age >= l.warn + l.active:
 			continue
 		live_lasers.append(l)
@@ -666,6 +831,58 @@ func _process_attack(delta: float) -> void:
 		step.emit(0)
 
 
+## 난이도 보통·어려움: 적의 패턴 위에 추가 패턴을 겹친다 (보통 1개, 어려움 2개).
+## 어떤 패턴이 겹칠지는 턴마다 돌아가며 바뀐다. 추가 탄은 전부 보라색이라 적의 탄과 구별된다.
+##   0 조준탄 세 갈래   1 위에서 내리는 비   2 느린 고리   3 옆에서 지나가는 탄   4 나선
+func _extra_patterns(delta: float) -> void:
+	var count: int = Game.DIFF_EXTRA[Game.difficulty]
+	if count == 0 or enemy.spareable:
+		return
+	var pace := 1.0 if count == 1 else 1.3
+	var src := enemy_pos + Vector2(0, 30)
+	var col := P.UI_ACCENT_2
+	for i in count:
+		extra_t[i] -= delta * pace
+		if extra_t[i] > 0.0:
+			continue
+		match (turn + i * 2 + enemy.id.length()) % EXTRA_KINDS:
+			0:
+				extra_t[i] = 1.3
+				var a := aim(src)
+				for j in [-1, 0, 1]:
+					add(src, Vector2.RIGHT.rotated(a + j * 0.22) * 115.0, 5, col)
+			1:
+				extra_t[i] = 0.4
+				var x := randf_range(box.position.x + 8, box.end.x - 8)
+				add(Vector2(x, box.position.y - 10), Vector2(randf_range(-15, 15), randf_range(85, 125)), 4, col)
+			2:
+				extra_t[i] = 2.4
+				extra_spin += 0.5
+				ring(src, 10, 70.0, 5, col, extra_spin)
+			3:
+				extra_t[i] = 0.7
+				var left := randi() % 2 == 0
+				var y := randf_range(box.position.y + box.size.y * 0.35, box.end.y - 10)
+				add(Vector2(box.position.x - 8 if left else box.end.x + 8, y), Vector2(95.0 if left else -95.0, 0), 5, col, 1)
+			_:
+				extra_t[i] = 0.14
+				extra_spin += 0.37
+				add(src, Vector2.RIGHT.rotated(extra_spin) * 80.0, 4, col)
+
+
+## 내 탄 한 발이 적에게 맞았다. 스쳐서 모은 집중 게이지가 높을수록 세다 (최대 1.5배).
+func _shot_hit(p: Vector2) -> void:
+	var power := Game.attack_power() * (1.0 + gauge / 200.0)
+	dmg_acc += maxf(power - enemy.def, 1.0) * SHOT_POWER
+	particles.append({"pos": p, "vel": Vector2(randf_range(-50, 50), randf_range(-10, 50)), "a": 0.45})
+	var n := int(dmg_acc)
+	if n > 0:
+		dmg_acc -= n
+		enemy.hp = maxi(0, enemy.hp - n)
+		dealt += n
+		flash = 0.05
+
+
 func _player_hit() -> void:
 	if ally_shield > 0:
 		ally_shield -= 1
@@ -676,200 +893,118 @@ func _player_hit() -> void:
 		invuln = 0.4
 		Snd.play("graze")
 		return
-	var dmg := int(enemy.atk)
-	if Game.easy:
-		dmg = maxi(1, (dmg + 1) / 2)
+	var dmg := maxi(1, int(ceil(enemy.atk * Game.DIFF_DAMAGE[Game.difficulty])))
 	Game.hp = maxi(0, Game.hp - dmg)
 	hits_this_attack += 1
 	invuln = 1.2
 	screen_shake = 0.3
+	effect("hit", soul)
 	Snd.play("hurt")
 
 
-# ================================================================ 그리기
+# ================================================================ 그리기 (전장만. 양옆 칸은 battle_hud.gd)
 func _draw() -> void:
 	var f: Font = Game.font
-	draw_rect(Rect2(-20, -20, 680, 520), P.UI_BG)
 	if mode == "gameover":
-		_draw_gameover(f)
 		return
 
-	# 배경: 흐르는 모눈
-	var grid_col: Color = enemy.bg
-	grid_col.a = 0.35
-	var gy := fmod(t * 12.0, 40.0)
-	for i in 14:
-		draw_line(Vector2(0, i * 40 + gy - 40), Vector2(640, i * 40 + gy - 40), grid_col, 1)
-	for i in 17:
-		draw_line(Vector2(i * 40, 0), Vector2(i * 40, 480), grid_col, 1)
-
-	# 적
-	var ep := enemy_pos
-	if shake > 0.0:
-		ep.x += sin(t * 60.0) * 8.0 * shake
-	if enemy_alpha > 0.0:
-		enemy.draw(self, ep, t, flash, enemy_alpha)
+	# 전장 바탕과 적은 이 노드보다 뒤에 있는 bg_view / enemy_view 가 그린다 (_draw_field_bg, _draw_enemy).
 	for p in particles:
-		draw_rect(Rect2(p["pos"], Vector2(3, 3)), Color(P.PAPER, clampf(p["a"], 0.0, 1.0)))
+		draw_rect(Rect2((p["pos"] / 2.0).round() * 2.0, Vector2(2, 2)), Color(P.PAPER, clampf(p["a"], 0.0, 1.0)))
 
-	if dmg_timer > 0.0:
-		var bar := Rect2(enemy_pos.x - 60, 10, 120, 10)
-		draw_rect(bar, P.INLAY_900)
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * enemy.hp / enemy.max_hp, bar.size.y)), P.LIME_300)
-		var col := P.UI_MUTED if dmg_label == "MISS" else P.UI_SIGNAL
-		draw_string(f, Vector2(enemy_pos.x - 80, 50 - (1.2 - dmg_timer) * 12.0), dmg_label, HORIZONTAL_ALIGNMENT_CENTER, 160, Game.FL, col)
-
-	if mode == "talk":
-		_draw_bubble(f)
-
-	# 상자
-	draw_rect(box, P.UI_BG)
-	if not ui_hide.has("border"):
-		var border := P.UI_INK
-		if enemy.bpm > 0.0 and mode == "attack":
-			border = P.UI_INK.lerp(P.SKY_100, clampf(1.0 - beat_frac * 2.5, 0.0, 1.0))
-		draw_rect(box, border, false, 4)
-	if mode == "attack":
-		if dark > 0.0:
-			_draw_light()
-		enemy.draw_attack(self)
-	var tp := box.position + Vector2(24, 40)
-	match mode:
-		"menu":
-			var ft: Array = Game.fit(flavor, MENU_BOX.size.x - 48, 3)
-			draw_multiline_string(f, tp - Vector2(0, 0 if ft[1] == Game.FL else 10), ft[0].substr(0, int(flavor_shown)), HORIZONTAL_ALIGNMENT_LEFT, -1, ft[1])
-		"text":
-			draw_multiline_string(f, tp, text_cur.substr(0, int(text_shown)), HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FL)
-		"list":
-			_draw_list(f)
-		"fight":
-			_draw_fight_bar()
-
-	if mode == "list" and list_cancel:
-		draw_string(f, Vector2(box.position.x, box.position.y - 8), "X: 뒤로", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_MUTED)
-	if mode == "menu" or mode == "list":
-		var name_col := P.UI_ACCENT if enemy.spareable else P.UI_INK
-		draw_string(f, Vector2(box.end.x - 300, box.position.y - 8), "* " + enemy.name, HORIZONTAL_ALIGNMENT_RIGHT, 296, Game.FS, name_col)
+	# 전장보다 작은 공격 상자 (적이 b.attack_box 를 줄였을 때)
+	if box != FIELD:
+		draw_rect(box, Color(P.NIGHT_950, 0.6))
+		if not ui_hide.has("border"):
+			draw_rect(box.grow(-1), P.UI_INK, false, 2)
 
 	# 하트 + 탄
 	if mode == "attack":
-		if note != "":
-			draw_multiline_string(f, box.position + Vector2(10, 24), Game.wrap(note, box.size.x - 20, Game.FS), HORIZONTAL_ALIGNMENT_CENTER, box.size.x - 20, Game.FS, -1, P.UI_MUTED)
+		if dark > 0.0:
+			draw_rect(FIELD, Color(P.NIGHT_950, 0.55))
+			_draw_light()
+		enemy.draw_attack(self)
 		if invuln <= 0.0 or int(t * 15.0) % 2 == 0:
-			Art.draw_heart(self, soul, 8.0, P.UI_SIGNAL)
+			Kit.heart(self, ((soul - Vector2(7, 6)) / 2.0).round() * 2.0, P.UI_SIGNAL)
 		if Input.is_action_pressed("focus"):
-			draw_arc(soul, 10, t * 3.0, t * 3.0 + TAU * 0.8, 24, Color(P.UI_INK, 0.6), 1.5)
-			draw_circle(soul, SOUL_R + 0.5, P.UI_INK)
-		draw_string(f, Vector2(box.end.x - 120, box.position.y - 8), "GRAZE %d" % graze_total, HORIZONTAL_ALIGNMENT_RIGHT, 118, Game.FS, P.SKY_100)
-		if gauge >= BOMB_COST and int(t * 4.0) % 2 == 0:
-			draw_string(f, Vector2(box.position.x, box.position.y - 8), "X: 폭탄", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_ACCENT)
+			# 판정점: 실제 판정 크기의 흰 점. 고리는 밤 테마의 보라 (탄 색과 겹치지 않게)
+			draw_arc(soul, 10, t * 3.0, t * 3.0 + TAU * 0.8, 24, Color(P.UI_ACCENT_2, 0.7), 2.0)
+			var c := (soul / 2.0).round() * 2.0
+			draw_rect(Rect2(c - Vector2(4, 4), Vector2(8, 8)), P.UI_BG)
+			draw_rect(Rect2(c - Vector2(2, 2), Vector2(4, 4)), P.PAPER)
+	for sh in shots:
+		var sp: Vector2 = (sh / 2.0).round() * 2.0
+		draw_rect(Rect2(sp.x - 2.0, sp.y - 6.0, 2, 10), P.UI_ACCENT)
+		draw_rect(Rect2(sp.x - 2.0, sp.y - 6.0, 2, 4), P.PAPER)
 	for l in lasers:
 		_draw_laser(l)
 	for b in bullets:
 		if dark <= 0.0 or b.delay > 0.0 or _lit(b.pos):
 			_draw_bullet(f, b)
+	for e in effects:
+		# 끝나기 전 30% 동안 흐려진다 (반복 효과를 정해진 길이에서 자연스럽게 끊는다)
+		var a := clampf((e["len"] - e["t"]) / (e["len"] * 0.3), 0.0, 1.0)
+		FxSheet.draw(self, e["id"], e["pos"], e["t"], e["scale"], a)
 	if bomb_flash > 0.0:
-		draw_rect(Rect2(0, 0, 640, 480), Color(P.UI_INK, bomb_flash * 1.5))
+		draw_rect(FIELD, Color(P.UI_INK, bomb_flash * 1.5))
 
-	_draw_hud(f)
-
-
-func _draw_hud(f: Font) -> void:
-	draw_rect(Rect2(0, 394, 640, 90), P.UI_BG)
-	draw_string(f, Vector2(32, 420), "%s  LV %d" % [Game.player_name, Game.lv], HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FL, P.UI_INK)
-	if not ui_hide.has("hp"):
-		draw_string(f, Vector2(176, 417), "HP", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_INK)
-		var hp_w := clampf(Game.max_hp * 2.0, 40.0, 110.0)
-		var hp_bar := Rect2(198, 402, hp_w, 20)
-		draw_rect(hp_bar, P.UI_SIGNAL.darkened(0.5))
-		draw_rect(Rect2(hp_bar.position, Vector2(hp_w * Game.hp / Game.max_hp, 20)), P.UI_ACCENT)
-		draw_string(f, Vector2(hp_bar.end.x + 8, 420), "%d/%d" % [Game.hp, Game.max_hp], HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FL, P.UI_INK)
-	# 집중 게이지
-	if not ui_hide.has("gauge"):
-		draw_string(f, Vector2(462, 417), "집중", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.SKY_100)
-		var g_bar := Rect2(494, 402, 114, 20)
-		draw_rect(g_bar, P.NIGHT_900)
-		var g_col := P.SKY_100 if gauge < BOMB_COST else P.UI_ACCENT
-		draw_rect(Rect2(g_bar.position, Vector2(g_bar.size.x * gauge / 100.0, 20)), g_col)
-		draw_line(g_bar.position + Vector2(57, 0), g_bar.position + Vector2(57, 20), Color(P.UI_INK, 0.6), 1)
-		draw_rect(g_bar, P.SKY_300, false, 1)
-
-	for i in 4:
-		var r := Rect2(32 + i * 150, 432, 126, 38)
-		var selected := i == btn and mode in ["menu", "list", "fight"]
-		var col := P.UI_ACCENT if selected else P.PEACH_300
-		draw_rect(r, col, false, 2)
-		draw_string(f, Vector2(r.position.x + 12, r.position.y + 28), BUTTONS[i], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12, Game.FL, col)
-		if selected and mode == "menu":
-			Art.draw_heart(self, r.position + Vector2(16, 19), 7.0, P.UI_SIGNAL)
+	# 전장 테두리. 박자가 있는 적은 박자에 맞춰 빛난다.
+	if not ui_hide.has("border") and intro_k >= 1.0:
+		var edge := P.NIGHT_900
+		if enemy.bpm > 0.0 and mode == "attack":
+			edge = P.NIGHT_900.lerp(P.SKY_100, clampf(1.0 - beat_frac * 2.5, 0.0, 1.0))
+		draw_rect(FIELD.grow(-1), edge, false, 2)
 
 
-## 선택지 그리기. 짧으면 두 칸 x 세 줄, 길면 한 칸으로 줄을 바꾸고, 그래도 넘치면 작은 글씨.
-func _draw_list(f: Font) -> void:
-	var n := list_opts.size()
-	var short := n <= 6
-	for o in list_opts:
-		if f.get_string_size("* " + str(o), HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FL).x > 250:
-			short = false
-	if short:
-		for i in n:
-			var p := box.position + Vector2(60 + (i / 3) * 270, 40 + (i % 3) * 34)
-			var c := P.UI_ACCENT if i in list_yellow else P.UI_INK
-			draw_string(f, p, "* " + str(list_opts[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FL, c)
-			if i == list_sel:
-				Art.draw_heart(self, p + Vector2(-22, -9), 7.0, P.UI_SIGNAL)
+# ---------------------------------------------------------------- 그림 불러오기
+## art/battle_ui/ 의 그림 한 장. px2 폴더에 같은 이름이 있으면 그것(2배 픽셀 원본)을 쓴다. 한 번 읽은 것은 다시 읽지 않는다.
+func tex(n: String) -> Texture2D:
+	if not _tex.has(n):
+		if ResourceLoader.exists(ART_PX2 + n + ".png"):
+			_tex[n] = load(ART_PX2 + n + ".png")
+			_px2[n] = true
+		else:
+			_tex[n] = load(ART + n + ".png")
+	return _tex[n]
+
+
+## 그 그림을 화면에 몇 배로 그리나 (px2 원본은 2배, 예전 1배 그림은 그대로)
+func tex_scale(n: String) -> float:
+	tex(n)
+	return 2.0 if _px2.has(n) else 1.0
+
+
+# ---------------------------------------------------------------- 전장 (가운데)
+func _draw_field_bg() -> void:
+	if enemy == null:
 		return
-	var width := box.size.x - 90
-	var size := Game.FL
-	var lh := 28.0
-	var texts: Array = []
-	var total := 0
-	for o in list_opts:
-		var w := Game.wrap("* " + str(o), width, Game.FL)
-		texts.append(w)
-		total += w.count("\n") + 1
-	if total > 4:
-		size = Game.FS
-		lh = 17.0
-		texts.clear()
-		for o in list_opts:
-			texts.append(Game.wrap("* " + str(o), width, Game.FS))
-	var y := box.position.y + (40.0 if size == Game.FL else 26.0)
-	for i in n:
-		var c2 := P.UI_ACCENT if i in list_yellow else P.UI_INK
-		if i == list_sel:
-			c2 = P.UI_ACCENT
-			Art.draw_heart(self, Vector2(box.position.x + 38, y - (9.0 if size == Game.FL else 5.0)), 6.0 if size == Game.FS else 7.0, P.UI_SIGNAL)
-		draw_multiline_string(f, Vector2(box.position.x + 60, y), texts[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, -1, c2)
-		y += lh * (texts[i].count("\n") + 1) + (4.0 if size == Game.FS else 2.0)
+	if enemy.field != "":
+		bg_view.draw_texture_rect(tex(enemy.field), FIELD, false)
+		return
+	# 그림이 없는 적: 흐르는 모눈
+	bg_view.draw_rect(FIELD, P.NIGHT_950)
+	var grid_col: Color = enemy.bg
+	grid_col.a = 0.35
+	var gy := roundf(fmod(t * 12.0, 40.0) / 2.0) * 2.0
+	for i in 14:
+		var y := i * 40 + gy - 40
+		if y >= 0.0 and y <= SCREEN_H:
+			bg_view.draw_rect(Rect2(FIELD.position.x, y, FIELD.size.x, 2), grid_col)
+	var x := FIELD.position.x + 30.0
+	while x < FIELD.end.x:
+		bg_view.draw_rect(Rect2(x, 0, 2, SCREEN_H), grid_col)
+		x += 40.0
 
 
-func _draw_fight_bar() -> void:
-	var inner := box.grow(-12)
-	var cx := inner.get_center().x
-	for i in 12:
-		var k := float(i) / 12.0
-		var half := inner.size.x * 0.5 * (1.0 - k)
-		var c := P.BENCH_700.lerp(P.LIME_300, k)
-		draw_rect(Rect2(cx - half, inner.position.y + 10 + k * 20, half * 2, inner.size.y - 20 - k * 40), c)
-	draw_line(Vector2(cx, inner.position.y), Vector2(cx, inner.end.y), Color(P.UI_INK, 0.8), 2)
-	if fight_done_t < 0.0:
-		draw_string(Game.font, Vector2(box.position.x, box.position.y - 8), "Z: 공격   X: 취소", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, P.UI_MUTED)
-	var x := inner.position.x + clampf(fight_x, 0.0, 1.0) * inner.size.x
-	var blink := fight_done_t >= 0.0 and int(t * 12.0) % 2 == 0
-	draw_rect(Rect2(x - 4, inner.position.y - 4, 8, inner.size.y + 8), P.UI_BG if blink else P.UI_INK)
-	draw_rect(Rect2(x - 4, inner.position.y - 4, 8, inner.size.y + 8), P.UI_BG, false, 2)
-	if fight_done_t >= 0.0 and dmg_label != "MISS" and mode_t - fight_done_t < 0.4:
-		var k2 := (mode_t - fight_done_t) / 0.4
-		draw_line(enemy_pos + Vector2(-50, -60), enemy_pos + Vector2(-50, -60).lerp(Vector2(50, 40), k2), P.UI_SIGNAL, 5)
-
-
-func _draw_bubble(f: Font) -> void:
-	var lines := bubble.count("\n") + 1
-	var r := Rect2(enemy_pos + Vector2(86, -70), Vector2(214, 22 + lines * 16))
-	draw_rect(r, P.UI_INK)
-	draw_colored_polygon(PackedVector2Array([r.position + Vector2(0, 20), r.position + Vector2(-18, 30), r.position + Vector2(0, 38)]), P.UI_INK)
-	draw_multiline_string(f, r.position + Vector2(12, 22), bubble, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, -1, P.UI_BG)
+func _draw_enemy() -> void:
+	if enemy == null or enemy_alpha <= 0.0:
+		return
+	if enemy.sprite != "":
+		var tx := tex(enemy.sprite)
+		var c := Color(3, 3, 3, enemy_alpha) if flash > 0.0 else Color(1, 1, 1, enemy_alpha)
+		enemy_view.draw_texture(tx, (-tx.get_size() / 2.0 + Vector2(0, roundf(sin(t * 2.0)))).round(), c)
+	else:
+		enemy.draw(enemy_view, Vector2.ZERO, t, flash, enemy_alpha)
 
 
 func _draw_bullet(f: Font, b) -> void:
@@ -880,6 +1015,14 @@ func _draw_bullet(f: Font, b) -> void:
 		col = Color(1.0, 0.6, 0.1)
 	if b.delay > 0.0:
 		col.a = 0.35 + 0.4 * absf(sin(b.age * 14.0))
+	if b.tex != "":
+		# 그림 탄: 날아가는 쪽을 보게 돌린다 (그림은 오른쪽을 보고 있어야 한다)
+		var tx := tex(b.tex)
+		var ts := tex_scale(b.tex)
+		draw_set_transform((b.pos / 2.0).round() * 2.0, b.vel.angle() if b.vel != Vector2.ZERO else 0.0, Vector2(ts, ts))
+		draw_texture(tx, (-tx.get_size() / 2.0).round(), Color(1, 1, 1, col.a))
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		return
 	match b.shape:
 		1:
 			draw_set_transform(b.pos, b.vel.angle(), Vector2(1.9, 0.75))
@@ -948,28 +1091,3 @@ func _draw_light() -> void:
 	for i in 9:
 		pts.append(soul + look_dir.rotated(-0.5 + i * 0.125) * dark * 2.8)
 	draw_colored_polygon(pts, Color(P.PAPER, 0.07))
-
-
-func _draw_gameover(f: Font) -> void:
-	var pts := Art.heart_points(10.0)
-	if mode_t < 0.7:
-		Art.draw_heart(self, soul, 10.0, P.UI_SIGNAL)
-	elif mode_t < 1.6:
-		var spread := (mode_t - 0.7) * 25.0
-		var right := PackedVector2Array()
-		var left := PackedVector2Array()
-		for p in pts:
-			if p.x >= 0.0:
-				right.append(p + soul + Vector2(spread, 0))
-			else:
-				left.append(p + soul - Vector2(spread, 0))
-		if right.size() >= 3:
-			draw_colored_polygon(right, P.UI_SIGNAL)
-		if left.size() >= 3:
-			draw_colored_polygon(left, P.UI_SIGNAL)
-	var a := clampf((mode_t - 1.2) / 0.8, 0.0, 1.0)
-	draw_string(f, Vector2(0, 180), "GAME OVER", HORIZONTAL_ALIGNMENT_CENTER, 640, 60, Color(P.UI_INK, a))
-	if mode_t > 1.8:
-		draw_string(f, Vector2(0, 280), "* 포기하지 마...", HORIZONTAL_ALIGNMENT_CENTER, 640, Game.FL, P.UI_INK)
-		draw_string(f, Vector2(0, 316), "* 아직 증명은 끝나지 않았어!", HORIZONTAL_ALIGNMENT_CENTER, 640, Game.FL, P.UI_INK)
-		draw_string(f, Vector2(0, 410), "Z: 다시 도전", HORIZONTAL_ALIGNMENT_CENTER, 640, Game.FS, P.UI_MUTED)

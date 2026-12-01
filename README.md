@@ -1,11 +1,11 @@
 # 탄막 RPG: 융합 프로토콜
 
 밤의 영재학교를 배경으로 한 탄막 RPG. 언더테일식 이야기·전투 메뉴 + 동방식 탄막.
-Godot 4.3 이상. **Chapter 1~6과 엔딩 3종(노멀/배드/트루)** 까지 처음부터 끝까지 플레이할 수 있다.
+Godot 4.7. **Chapter 1~6과 엔딩 3종(노멀/배드/트루)** 까지 처음부터 끝까지 플레이할 수 있다.
 
 ## 고치려면 (처음 받은 사람용)
 
-1. [Godot 4.3](https://godotengine.org/download/archive/4.3-stable/) 표준판을 받는다. (이 게임은 4.3에서 만들고 시험했다.)
+1. [Godot 4.7](https://godotengine.org/download/) 표준판을 받는다(Steam 판도 된다). 처음엔 4.3으로 만들었고 2026-11 에 4.7.2 로 옮겼다. `old/` 의 예전 프로젝트도 4.7.
 2. Godot → **가져오기(Import)** → 저장소 맨 위의 `project.godot` → 편집 → **F5**로 실행.
 3. 자주 고치는 곳
    - 대사·퀴즈: `story/ch1.gd` ~ `story/ch6.gd`, `story/extra.gd` (`say([...])`, `choose(...)` 안의 문장)
@@ -18,9 +18,9 @@ Godot 4.3 이상. **Chapter 1~6과 엔딩 3종(노멀/배드/트루)** 까지 �
 
 ## 실행
 
-> Windows: `PLAY.cmd` 를 두 번 누르면 Godot 4.3 을 찾아(없으면 받아서) 게임을 연다. 고치려면 `EDIT.cmd`.
+> 저장소 맨 위가 이 게임이다. 예전 프로젝트 **방과 후, 별의 궤도**(Godot 4.7, 16×16 픽셀 학교 맵)는 [`old/`](old/README.md) 폴더로 옮겼다. 거기서 `old/PLAY.cmd` 로 따로 실행한다.
 
-- **Windows: `PLAY.cmd` 더블클릭.** 컴퓨터에서 Godot 4.3 을 찾아 바로 게임을 띄운다. 없으면 공식 Godot 4.3(약 60MB)을 받을지 묻고, 받은 것은 `%LOCALAPPDATA%\TanmakRPG\godot` 에 두고 다음부터 다시 쓴다. 처음 한 번은 리소스를 불러오느라 몇 초 더 걸린다. 편집기로 열려면 `EDIT.cmd`.
+- **Windows: `PLAY.cmd` 더블클릭.** 컴퓨터에서 Godot 4.7 을 찾아(Steam 판 포함) 바로 게임을 띄운다. 없으면 공식 Godot 4.7.2(약 60MB)를 받을지 묻고, 받은 것은 `%LOCALAPPDATA%\TanmakRPG\godot` 에 두고 다음부터 다시 쓴다. 처음 한 번은 리소스를 불러오느라 몇 초 더 걸린다. 편집기로 열려면 `EDIT.cmd`.
 - 직접 열기: Godot 실행 → **가져오기(Import)** → 이 폴더의 `project.godot` → **F5**
 
 ## 설치 없이 하기
@@ -35,13 +35,13 @@ Godot 4.3 이상. **Chapter 1~6과 엔딩 3종(노멀/배드/트루)** 까지 �
 | 키 | 기능 |
 |---|---|
 | 방향키 / WASD | 이동, 메뉴 선택 |
-| Z / Enter / Space | 조사·대화·확인 |
+| Z / Enter / Space | 조사·대화·확인, **전투 중 누르고 있으면 사격** |
 | X / Backspace | 취소, 대사 빨리 넘기기, **전투 중 폭탄**(집중 게이지 절반 소모) |
 | C / Esc | 메뉴 (스탯, 가방, 지금 할 일) |
-| M / Tab | 큰 지도 (층 안내도: 들어갈 수 있는 교실 이름, 불이 새는 곳, 계단. ↑↓로 다른 층) |
-| Shift (전투 중) | 저속 정밀 이동 + 피격 판정 표시 |
+| M | 학교 지도 크게 보기 / 닫기 (←→ 로 다른 층, X·Esc 로도 닫힘) |
+| Shift | 필드: 누르고 있으면 달리기 / 전투 중: 저속 정밀 이동 + 피격 판정 표시 |
 
-타이틀 화면의 **난이도**에서 '쉬움'(받는 피해 절반)을 고를 수 있다.
+**새 게임**을 고르면 난이도(쉬움 / 보통 / 어려움)를 정한다. 난이도는 세이브에 같이 저장된다.
 
 ## 폴더 구조
 
@@ -104,6 +104,8 @@ func ev_vending(_a) -> void:
 
 **새 적** → `scripts/battle/enemies/` 의 파일 하나를 복사해서 고치고, `scripts/battle/enemies.gd` 에 한 줄 추가.
 탄 하나는 `b.add(위치, 속도, 반지름, 색, 모양)`. 이벤트에서 `await battle("적id")` 로 부른다.
+필드에서 전투가 시작되면 대화창이 정사각형으로 넓어지며 전투 화면이 된다. 적 파일에서 `enter_player` / `enter_enemy` 를
+`"fly"`(대화창 안 아이콘이 날아 들어옴) 또는 `"fade"`(제자리에서 나타남)로 고른다. 기본은 하트 `"fly"`, 적 `"fade"`.
 
 **휴대폰 메시지 / 기억 장면** → 이벤트 안에서 `phone("mom1")` (내용은 `data/phone.gd`),
 `await memory(["...", "..."])` 는 화면이 어두워지며 회색 글씨로 지나가는 '기억' 장면.
@@ -112,7 +114,7 @@ func ev_vending(_a) -> void:
 `{"id": "jk_이름", "look": "lost", "pos": [x, y], "solid": false, "unless_flag": "jk_found_이름", "event": "jk_item", "item": "이름"}`.
 NPC를 특정 챕터에만 세우려면 actor에 `"chapter": [최소, 최대]`.
 
-**난이도** → 각 적 파일의 `atk`, `max_hp`, 패턴 안의 숫자(간격 `pt`, 속력). 전체 공통은 `battle.gd` 위쪽 상수.
+**난이도** → 각 적 파일의 `atk`, `max_hp`, 패턴 안의 숫자(간격 `pt`, 속력). 전체 공통은 `battle.gd` 위쪽 상수. 쉬움/보통/어려움은 `scripts/core/game.gd` 의 `DIFF_RATE`·`DIFF_DENSITY`(밀도), `DIFF_EXTRA`(겹치는 추가 패턴 수), `DIFF_DAMAGE`. 추가 패턴 자체는 `battle.gd` 의 `_extra_patterns`, 잡몹만 더 촘촘하게 하는 배율은 `MOB_RATE`.
 
 ## 휴대폰판
 

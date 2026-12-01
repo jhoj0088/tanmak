@@ -42,7 +42,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 렌즈 선생의 안경에 당신이 또렷하게 비친다. (자비를 베풀 수 있다)"
+		return "* 렌즈 선생의 안경에 당신이 또렷하게 비친다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* 렌즈 선생의 안경에 금이 갔다."
 	return ["* 렌즈 선생이 박자에 맞춰 고개를 끄덕인다.", "* 암실에 레이저 냄새가 난다. 레이저에 냄새가 있었나?",

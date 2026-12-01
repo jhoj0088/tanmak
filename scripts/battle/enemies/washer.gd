@@ -25,7 +25,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 세탁기가 '삐-삐-' 하고 종료음을 냈다. 개운해 보인다. (자비를 베풀 수 있다)"
+		return "* 세탁기가 '삐-삐-' 하고 종료음을 냈다. 개운해 보인다. (화해할 수 있다)"
 	return ["* 세탁기 안에서 짝 잃은 양말 하나가 돈다.", "* '헹굼... 헹굼... 헹굼...' 세탁기가 같은 단계를 반복한다.", "* 세탁실이 어둡다. 세탁기 표시등만 깜빡인다."][randi() % 3]
 
 
@@ -69,9 +69,11 @@ func update_attack(b, delta: float) -> void:
 		# 세탁조: 회전하는 고리에서 탄이 흘러나온다
 		pt = 0.14 / k
 		var c: Vector2 = box.get_center()
-		for j in 2:
-			var a: float = spin + PI * j
-			b.add(c + Vector2.RIGHT.rotated(a) * 20.0, Vector2.RIGHT.rotated(a + 0.4 * spin_dir) * 90.0 * k, 4.5, Color.from_hsv(fmod(spin * 0.1 + j * 0.5, 1.0), 0.45, 1.0))
+		# 물줄기 세 갈래 (보통 넷, 어려움 다섯)
+		var arms: int = 3 + (0 if spareable else b.level())
+		for j in arms:
+			var a: float = spin + TAU * j / arms
+			b.add(c + Vector2.RIGHT.rotated(a) * 20.0, Vector2.RIGHT.rotated(a + 0.4 * spin_dir) * 90.0 * k, 4.5, Color.from_hsv(fmod(spin * 0.1 + j * 0.33, 1.0), 0.45, 1.0))
 	else:
 		# 탈수: 잠잠하다가 한꺼번에 튀어나간다
 		pt = 1.4 / k

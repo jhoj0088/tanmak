@@ -45,6 +45,8 @@ const SKY_300 := Color("7f9cc2")
 const BLUE_500 := Color("4c7ed1")
 const NIGHT_900 := Color("142139")
 const NIGHT_950 := Color("06080e")
+## 건물 그늘: 학교 방의 바깥(벽 속, 지도 밖). 새까만 색 대신 써서 화면이 가라앉지 않게 한다.
+const SHADE_800 := Color("2e3a4f")
 ## 종이·흰 물건, 탄환 테두리
 const PAPER := Color("fbfaf6")
 ## 위험 신호 (소화전·표지판의 빨강). 넓은 면적에 쓰지 않는다.
@@ -60,6 +62,21 @@ const UI_LINE := Color("5a6a88")      ## 테두리, 구분선
 const UI_ACCENT := Color("f2cd59")    ## 선택된 항목 (= 노란 기둥)
 const UI_ACCENT_2 := Color("9488e3")  ## 보조 강조 (보라 벽을 밤에 맞게 밝힌 값)
 const UI_SIGNAL := Color("e0566a")    ## 위험·HP 경고, 영혼 하트
+const UI_LINE_SOFT := Color("2c3850") ## 밤 테마의 장식용 구분선
+
+# ---------------------------------------------------------------- 화면 UI (낮 테마: 필드의 대화창·메뉴·지도)
+## 필드 UI 는 공책·종이 느낌의 밝은 테마, 전투 UI 는 위의 밤 테마를 쓴다 (docs/RESTRUCTURE.md 2-1).
+## 실제로 그릴 때는 scripts/ui/ui_kit.gd 의 DAY / NIGHT 묶음을 쓴다.
+const DAY_BG := Color("eef0ef")          ## 종이 뒤 바탕
+const DAY_PANEL := Color("fbfaf6")       ## 종이 (= PAPER)
+const DAY_PANEL_2 := Color("f1ede2")     ## 종이 위 한 단계 가라앉은 칸
+const DAY_INK := Color("2b2622")         ## 본문 글자, 창 테두리 (= UI_INK_DAY)
+const DAY_MUTED := Color("5f5952")       ## 보조 글자
+const DAY_LINE := Color("c9cccd")        ## 공책 줄, 장식용 구분선
+const DAY_LINE_STRONG := Color("8d8c8b") ## 칸 테두리
+const DAY_ACCENT_TEXT := Color("7a5e12") ## 밝은 바탕 위에서 글자로 쓰는 노랑
+const DAY_ACCENT_2 := Color("3f3374")    ## 보조 강조 (= VIOLET_500)
+const DAY_SIGNAL := Color("bd2d43")      ## 위험 (= SIGNAL)
 
 # ---------------------------------------------------------------- 섞어 쓰는 묶음
 ## 책등, 스티커, 자판기 음료처럼 여러 색이 섞여야 하는 작은 물건. 무지개(from_hsv) 대신 이 중에서 고른다.

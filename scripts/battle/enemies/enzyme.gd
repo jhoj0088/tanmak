@@ -26,7 +26,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 효소 가위가 딱 맞는 기질을 꼭 쥐고 있다. (자비를 베풀 수 있다)"
+		return "* 효소 가위가 딱 맞는 기질을 꼭 쥐고 있다. (화해할 수 있다)"
 	return ["* 효소 가위가 허공을 싹둑 잘랐다.", "* '나는 아무거나 안 잘라. 딱 맞는 것만 잘라.' 효소가 투덜댄다.", "* 효소 가위의 날이 체온보다 조금 차갑다."][randi() % 3]
 
 
@@ -86,21 +86,25 @@ func update_attack(b, delta: float) -> void:
 		pt = 1.1 / k
 		var y := randf_range(box.position.y + 20, box.end.y - 20)
 		b.laser(Vector2(box.position.x - 30, y), 0.0, 0.7, 0.2, 8, Color(1.0, 0.6, 0.3))
+		if b.level() >= 1 and not spareable:
+			# 보통부터: 가위가 세로로도 한 번 지나간다
+			b.laser(Vector2(randf_range(box.position.x + 20, box.end.x - 20), box.position.y - 30), PI / 2.0, 0.9, 0.2, 8, Color(1.0, 0.6, 0.3))
 		for j in 6:
 			var bl = b.add(Vector2(box.position.x + 20 + j * 45, box.position.y - 10), Vector2(0, 80.0 * k), 6, Color(1.0, 0.75, 0.45), 5)
 			bl.data["y"] = y
 			bl.fn = func(q, _d):
 				if q.pos.y >= q.data["y"] and not q.data.has("cut"):
 					q.data["cut"] = true
-					b.burst(q, 2, 90.0 * k, 4, Color(1.0, 0.75, 0.45), 0.2)
+					b.burst(q, 3 + b.level(), 90.0 * k, 4, Color(1.0, 0.75, 0.45), 0.2)
 		Snd.play("warn")
 	else:
 		# 철컥: 양쪽에서 가위 날처럼 닫히는 탄
 		pt = 0.9 / k
 		for side in [-1.0, 1.0]:
 			var x: float = box.position.x - 10 if side < 0 else box.end.x + 10
-			for j in 5:
-				var a: float = (0.5 - j * 0.25) * side
+			var blades: int = b.dense(7)
+			for j in blades:
+				var a: float = (0.6 - j * 1.2 / (blades - 1)) * side
 				b.add(Vector2(x, box.get_center().y), Vector2(-side * 110.0 * k, 0).rotated(a), 5, Color(0.95, 0.55, 0.3), 1)
 
 

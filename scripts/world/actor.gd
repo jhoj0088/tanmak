@@ -11,6 +11,7 @@ var _leg := 0                # 순찰: 0 = 가는 중, 1 = 돌아오는 중
 var _pause := 0.0
 var _home := Vector2.ZERO
 var _started := false
+var _react_t := 0.0          # 말을 걸었을 때 살짝 움찔하는 시간
 
 
 func is_solid() -> bool:
@@ -22,8 +23,14 @@ func get_rect() -> Rect2:
 	return Rect2(position.x - hw, position.y - 10, hw * 2, 12)
 
 
+## 주인공이 말을 걸었을 때: 제자리에서 톡 뛴다
+func react() -> void:
+	_react_t = 0.25
+
+
 func _process(delta: float) -> void:
 	t += delta
+	_react_t = maxf(0.0, _react_t - delta)
 	queue_redraw()
 	if info.has("patrol"):
 		_patrol(delta)
@@ -58,4 +65,7 @@ func _patrol(delta: float) -> void:
 
 
 func _draw() -> void:
+	var hop := -roundf(sin((1.0 - _react_t / 0.25) * PI) * 2.0) * 2.0 if _react_t > 0.0 else 0.0
+	draw_set_transform(Vector2(0, hop))
 	Art.draw_look(self, info.get("look", ""), t, info)
+	draw_set_transform(Vector2.ZERO)

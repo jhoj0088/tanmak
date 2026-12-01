@@ -26,7 +26,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 초파리들이 바나나 향에 취해 얌전해졌다. (자비를 베풀 수 있다)"
+		return "* 초파리들이 바나나 향에 취해 얌전해졌다. (화해할 수 있다)"
 	return ["* 초파리들이 8자를 그리며 난다.", "* 한 마리가 당신의 귓가에서 유전 법칙을 속삭였다.", "* 실험실 어딘가에서 플라스크가 달그락거린다."][randi() % 3]
 
 
@@ -74,12 +74,14 @@ func update_attack(b, delta: float) -> void:
 	if pt <= 0.0:
 		pt = 0.55 / k
 		# 초파리: 구불구불 날다가 하트 쪽으로 슬쩍 방향을 튼다
-		var src: Vector2 = b.enemy_pos + Vector2(randf_range(-80, 80), randf_range(-20, 40))
-		var bl = b.add(src, Vector2.RIGHT.rotated(b.aim(src) + randf_range(-0.6, 0.6)) * 85.0 * k, 4, Color(0.95, 0.35, 0.3))
-		bl.data["ph"] = randf() * TAU
-		bl.life = 5.0
-		bl.fn = func(q, d):
-			q.vel = q.vel.rotated(sin(q.age * 7.0 + q.data["ph"]) * 2.4 * d)
+		# 떼로 온다: 한 번에 둘 (보통 셋, 어려움 넷)
+		for j in 2 + (0 if spareable else b.level()):
+			var src: Vector2 = b.enemy_pos + Vector2(randf_range(-80, 80), randf_range(-20, 40))
+			var bl = b.add(src, Vector2.RIGHT.rotated(b.aim(src) + randf_range(-0.6, 0.6)) * 85.0 * k, 4, Color(0.95, 0.35, 0.3))
+			bl.data["ph"] = randf() * TAU
+			bl.life = 7.0
+			bl.fn = func(q, d):
+				q.vel = q.vel.rotated(sin(q.age * 7.0 + q.data["ph"]) * 2.4 * d)
 	if flask_t <= 0.0 and not spareable:
 		flask_t = 1.5 / k
 		Flask.toss(b, Color(0.5, 1.0, 0.4))

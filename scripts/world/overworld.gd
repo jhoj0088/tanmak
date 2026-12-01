@@ -58,12 +58,12 @@ func _ready() -> void:
 	player.ow = self
 	if spawn_pos != null:
 		player.position = spawn_pos
-		player.facing = spawn_facing
+		player.face(spawn_facing)
 	else:
 		var spawns: Dictionary = data.get("spawns", {})
 		var s: Array = spawns.get(spawn_name, spawns.values()[0])
 		player.position = feet_of(s[0], s[1])
-		player.facing = s[2] if s.size() > 2 else 0
+		player.face(s[2] if s.size() > 2 else 0)
 	player.last_safe = player.position
 	entities.add_child(player)
 
@@ -177,7 +177,8 @@ func rect_blocked(r: Rect2) -> bool:
 
 
 func can_move() -> bool:
-	return not main.is_busy() and not main.dialogue.active and not main.menu.open and not main.dev_menu.open and not main.minimap.big
+	return not main.is_busy() and not main.dialogue.active and not main.menu.open and not main.dev_menu.open \
+		and not main.minimap.blocking()
 
 
 # ---------------------------------------------------------------- 문 / 발동 구역
@@ -216,6 +217,7 @@ func check_triggers(feet: Vector2) -> void:
 			if Game.flag(tr["once"]):
 				continue
 			Game.set_flag(tr["once"])
+		player.emote("!")              # 무언가 일어났다
 		main.run_event(tr["event"], tr)
 		return
 
@@ -229,6 +231,8 @@ func interact(feet: Vector2, facing: int) -> void:
 		var p: Vector2 = feet + dirs[facing] * reach + Vector2(0, -4)
 		for a in actors:
 			if a.get_rect().grow(6).has_point(p):
+				player.emote("…")          # 말 걸기: 주인공 머리 위 말풍선, 상대는 살짝 움찔
+				a.react()
 				_run_entry(a.info, a.info)
 				return
 		if _interact_tile(int(floor(p.x / TILE)), int(floor(p.y / TILE))):
@@ -239,10 +243,12 @@ func _interact_tile(tx: int, ty: int) -> bool:
 	var at: Dictionary = data.get("signs_at", {})
 	var key := "%d,%d" % [tx, ty]
 	if at.has(key):
+		player.emote("!")
 		_run_entry(at[key], at[key] if at[key] is Dictionary else null)
 		return true
 	var c := tile_at(tx, ty)
 	if c == "*":
+		player.emote("!")
 		main.run_event("save_point")
 		return true
 	if doors.has(c):
@@ -253,10 +259,12 @@ func _interact_tile(tx: int, ty: int) -> bool:
 		return false
 	var signs: Dictionary = data.get("signs", {})
 	if signs.has(c):
+		player.emote("!")
 		_run_entry(signs[c], signs[c] if signs[c] is Dictionary else null)
 		return true
 	if theme == "school" and DEFAULT_SIGNS.has(c):
 		var lines: Array = DEFAULT_SIGNS[c]
+		player.emote("?")          # 흔한 물건(칠판·사물함 등)은 "살펴보기"
 		main.say([lines[(tx * 7 + ty * 3) % lines.size()]] if c in ["N", "="] else lines)
 		return true
 	return false
@@ -312,7 +320,8 @@ func _vis() -> Rect2i:
 
 func _draw() -> void:
 	var bg_cols := {"forest": Color(0.02, 0.05, 0.05), "bio": Color(0.05, 0.01, 0.06), "optics": Color(0.0, 0.0, 0.02), "server": Color(0.01, 0.02, 0.03)}
-	draw_rect(Rect2(-1000, -1000, w * TILE + 2000, h * TILE + 2000), bg_cols.get(theme, P.NIGHT_950))
+	# 학교 방의 바깥(벽 너머)은 새까맣게 두지 않고 건물 그늘색으로 둔다. 화면이 훨씬 덜 어둡다.
+	draw_rect(Rect2(-1000, -1000, w * TILE + 2000, h * TILE + 2000), bg_cols.get(theme, P.SHADE_800))
 	if data.get("sky", false):
 		_draw_sky()
 	var vr := _vis()

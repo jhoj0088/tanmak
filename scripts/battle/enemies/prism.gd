@@ -28,7 +28,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 프리즘이 무지개를 벽에 비추며 뽐내고 있다. (자비를 베풀 수 있다)"
+		return "* 프리즘이 무지개를 벽에 비추며 뽐내고 있다. (화해할 수 있다)"
 	return ["* 프리즘이 빛을 찾아 두리번거린다.", "* 프리즘의 모서리가 날카롭게 반짝인다.", "* '흰색은 색이 아니야. 전부야.' 프리즘이 중얼거렸다."][randi() % 3]
 
 
@@ -73,10 +73,16 @@ func update_attack(b, _delta: float) -> void:
 	if b.beat_i % 2 == 0:
 		# 무지개 부채: 박자마다 방향이 조금씩 돈다
 		var base: float = PI / 2.0 + sin(b.beat_i * 0.8) * 0.45
-		var n := 3 if spareable else 5
+		var n: int = 3 if spareable else b.dense(7)
 		for j in n:
-			var ang: float = base + (j - (n - 1) / 2.0) * 0.2
+			var ang: float = base + (j - (n - 1) / 2.0) * 0.17
 			b.add(src, Vector2.RIGHT.rotated(ang) * 110.0 * k, 5, RAINBOW[j % RAINBOW.size()], 1)
+	elif not spareable:
+		# 엇박: 하트 쪽으로 꺾인 빛 세 줄기 (보통 다섯, 어려움 일곱)
+		var m: int = 3 + 2 * b.level()
+		var to_soul: float = b.aim(src)
+		for j in m:
+			b.add(src, Vector2.RIGHT.rotated(to_soul + (j - (m - 1) / 2.0) * 0.3) * 95.0 * k, 4, RAINBOW[(j + 3) % RAINBOW.size()])
 	if b.beat_i % 4 == 3 and not spareable:
 		# 흰 빛: 하트 높이를 가로지르는 레이저
 		b.laser(Vector2(b.box.position.x - 30, b.soul.y), 0.0, b.beat_len(), 0.2, 9, Color(1, 1, 1))

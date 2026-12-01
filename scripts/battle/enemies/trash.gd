@@ -30,7 +30,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 휴지통이 텅 비었다. 홀가분해 보인다. (자비를 베풀 수 있다)"
+		return "* 휴지통이 텅 비었다. 홀가분해 보인다. (화해할 수 있다)"
 	return ["* 휴지통 속 파일들이 '아직 여기 있어'라고 속삭인다.", "* [ 휴지통 비우기까지 0초... 0초... ] 카운트가 멈춰 있다.", "* 복원한 파일: %d / 3" % restored][randi() % 3]
 
 
@@ -76,8 +76,8 @@ func update_attack(b, delta: float) -> void:
 		pt = 1.1 / k
 		var src: Vector2 = b.enemy_pos + Vector2(0, 40)
 		spin += 0.5
-		for bl in b.ring(src, 12, 120.0 * k, 6, Color(0.95, 0.95, 0.9), spin, 1):
-			bl.life = 4.0
+		for bl in b.ring(src, 14, 120.0 * k, 6, Color(0.95, 0.95, 0.9), spin, 1):
+			bl.life = 6.0
 			bl.fn = func(q, _d):
 				if not q.data.has("rev") and q.age > 1.3:
 					q.data["rev"] = true
@@ -93,6 +93,11 @@ func update_attack(b, delta: float) -> void:
 			var x := box.position.x + 17 + j * (box.size.x - 34) / 7.0
 			var bl2 = b.add(Vector2(x, box.position.y - 14), Vector2(0, 150.0 * k), 6, Color(1.0, 0.4, 0.4), 2)
 			bl2.text = "×"
+		if not spareable:
+			# 줄 사이로 흩날리는 종이 부스러기 (보통·어려움은 더 많이)
+			for j in 2 + 2 * b.level():
+				var scrap = b.add(Vector2(randf_range(box.position.x + 8, box.end.x - 8), box.position.y - 40 - j * 22), Vector2(randf_range(-25, 25), 95.0 * k), 4, Color(0.95, 0.95, 0.9), 1)
+				scrap.curve = randf_range(-0.5, 0.5)
 
 
 func kill_text() -> Array:

@@ -32,7 +32,7 @@ func intro() -> String:
 func flavor(_b) -> String:
 	if impressed:
 		impressed = false
-		return "* 아슬아슬하게 스치는 당신을 보고 쌍둥이가 감탄했다! (자비를 베풀 수 있다)"
+		return "* 아슬아슬하게 스치는 당신을 보고 쌍둥이가 감탄했다! (화해할 수 있다)"
 	if spareable:
 		return "* 쌍둥이는 교집합을 사이좋게 나눠 쓰고 있다."
 	return ["* A가 B를 밀고, B가 A를 민다.", "* 교집합에서 불꽃이 튄다.", "* 쌍둥이가 서로 '네가 여집합으로 가!'라고 외친다."][randi() % 3]
@@ -100,7 +100,7 @@ func update_attack(b, delta: float) -> void:
 		var x: float = b.box.position.x - 12
 		while x < b.box.end.x + 12:
 			if absf(x - gap) > 30.0:
-				b.add(Vector2(x, 176), Vector2(0, 118.0 * k), 6, PINK if x < gap else GREEN)
+				b.add(Vector2(x, b.box.position.y - 12), Vector2(0, 118.0 * k), 6, PINK if x < gap else GREEN)
 			x += 21.0
 
 

@@ -24,7 +24,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 나비가 자유롭게 날갯짓한다. (자비를 베풀 수 있다)"
+		return "* 나비가 자유롭게 날갯짓한다. (화해할 수 있다)"
 	if pins == 1:
 		return "* 핀이 하나 남았다. 나비가 당신을 기대에 찬 눈으로 본다."
 	return ["* 나비의 날개에서 푸른 가루가 떨어진다.", "* 표본 상자의 유리가 덜컹거린다.", "* 나비가 핀을 원망스럽게 내려다본다."][randi() % 3]
@@ -75,11 +75,15 @@ func update_attack(b, delta: float) -> void:
 	if dust_t <= 0.0:
 		# 인분 가루: 양 날개에서 흩날리며 휘어진다
 		dust_t = (0.16 if pins >= 2 else 0.11) / k
-		var side := -1.0 if randf() < 0.5 else 1.0
-		var src: Vector2 = b.enemy_pos + Vector2(70 * side, randf_range(-30, 20))
-		var bl2 = b.add(src, Vector2(randf_range(-30, 30), randf_range(60, 95) * k), 4, Color(0.4, 0.75, 1.0).lerp(Color(0.8, 0.6, 1.0), randf()))
-		bl2.curve = randf_range(-0.9, 0.9)
-		bl2.life = 6.0
+		# 양 날개에서 동시에. 보통부터는 몸통에서도, 어려움은 더 크게 휘어진다
+		var sides := [-1.0, 1.0]
+		if b.level() >= 1 and not spareable:
+			sides.append(0.0)
+		for side in sides:
+			var src: Vector2 = b.enemy_pos + Vector2(42 * side, randf_range(-30, 20))
+			var bl2 = b.add(src, Vector2(randf_range(-30, 30), randf_range(60, 95) * k), 4, Color(0.4, 0.75, 1.0).lerp(Color(0.8, 0.6, 1.0), randf()))
+			bl2.curve = randf_range(-0.9, 0.9) * (1.4 if b.level() >= 2 else 1.0)
+			bl2.life = 8.0
 
 
 func kill_text() -> Array:

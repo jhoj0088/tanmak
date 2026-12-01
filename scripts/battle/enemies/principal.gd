@@ -50,7 +50,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 교장이 안경을 벗고 눈가를 훔친다. (자비를 베풀 수 있다)"
+		return "* 교장이 안경을 벗고 눈가를 훔친다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* 교장의 넥타이가 풀어졌다. 훈화가 자꾸 끊긴다."
 	return ["* 교장실 벽의 상장들이 일제히 번쩍인다.", "* 교장이 헛기침을 했다. 훈화가 길어질 조짐이다.", "* 보여 준 답안지: %d / 2" % papers,

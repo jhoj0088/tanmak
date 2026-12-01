@@ -85,6 +85,12 @@ func _ready() -> void:
 			_load_room(parts[0], parts[1] if parts.size() > 1 else "")
 			fade_to(0.0, 0.3)
 			return
+		if a.begins_with("cutscene="):
+			# cutscene=corridor : 컷신 그림만 띄워 본다
+			fade.modulate.a = 0.0
+			cutscene_on(a.substr(9))
+			say(["[ 컷신 미리 보기 ]", "* Z 를 누르면 끝난다."])
+			return
 		if a.begins_with("step="):
 			# step=12 : 개발자 진행 단계 12번째에서 시작 (scripts/ui/dev_steps.gd)
 			Game.dev = true
@@ -129,12 +135,13 @@ func show_title() -> void:
 	fade_to(0.0, 0.6)
 
 
-func start_new_game() -> void:
+func start_new_game(difficulty := 0) -> void:
 	busy += 1
 	await fade_to(1.0, 0.4)
 	title.queue_free()
 	title = null
 	Game.new_game()
+	Game.set_difficulty(difficulty)
 	await run_event("prologue")
 	busy -= 1
 
@@ -237,22 +244,37 @@ func toast(text: String) -> void:
 	dialogue.show_title(text)
 
 
+## 컷신 그림을 띄운다 / 내린다. 그 사이의 say() 는 그림 아래쪽 대화창에 나온다.
+## 화면 전환(페이드)은 부르는 쪽에서 한다. 그림: art/cutscene/<image>.png
+func cutscene_on(image: String) -> void:
+	var pic := "res://art/cutscene/%s.png" % image
+	card.start("", "", 999.0)
+	card.backdrop_only = true
+	card.picture = load(pic) if image != "" and ResourceLoader.exists(pic) else null
+
+
+func cutscene_off() -> void:
+	card.backdrop_only = false
+	card.picture = null
+	card.stop()
+
+
 ## 기억 장면: 화면이 검게 가라앉고, 회색 글씨로 짧은 회상이 흐른다.
-func show_memory(lines: Array) -> void:
+## image 를 주면 art/cutscene/<image>.png (304×152) 를 위쪽 칸에 2배로 보여 준다.
+func show_memory(lines: Array, image := "") -> void:
 	busy += 1
 	await fade_to(1.0, 0.6)
 	var was_visible := world != null and world.visible
 	if world:
 		world.visible = false
-	card.start("", "- 기억 -", 999.0)
-	card.backdrop_only = true
+	cutscene_on(image)
+	card.small = "- 기억 -"
 	await fade_to(0.0, 0.5)
 	dialogue.memory_mode = true
 	await dialogue.run(lines)
 	dialogue.memory_mode = false
 	await fade_to(1.0, 0.6)
-	card.backdrop_only = false
-	card.stop()
+	cutscene_off()
 	if world and was_visible:
 		world.visible = true
 	await fade_to(0.0, 0.5)
@@ -276,23 +298,34 @@ func battle(enemy_id: String) -> String:
 	var prev_music := Snd.music_name()
 	Snd.stop_music()
 	Snd.play("encounter")
-	for i in 3:
-		fade.modulate.a = 1.0
-		await wait(0.06)
-		fade.modulate.a = 0.0
-		await wait(0.06)
-	await fade_to(1.0, 0.15)
+	# 필드가 보이는 상태면 대화창 자리에서 전투 상자가 넓어진다 (battle.gd 의 _intro).
+	# 화면이 이미 검을 때(카드·기억 장면 뒤)는 예전처럼 번쩍임 + 페이드.
+	var expand := world != null and world.visible and fade.modulate.a < 0.5
+	if not expand:
+		for i in 3:
+			fade.modulate.a = 1.0
+			await wait(0.06)
+			fade.modulate.a = 0.0
+			await wait(0.06)
+		await fade_to(1.0, 0.15)
+		if world:
+			world.visible = false
 	if world:
-		world.visible = false
 		world.process_mode = Node.PROCESS_MODE_DISABLED
 	battle_node = BattleScript.new()
 	battle_node.main = self
 	battle_node.enemy_id = enemy_id
-	battle_layer.add_child(battle_node)
-	await fade_to(0.0, 0.2)
+	if expand:
+		battle_node.intro_from = dialogue.box_rect()
+	var stage: Node = BattleScript.mount(battle_layer, battle_node)     # 절반 해상도 전장 + 양옆 칸
+	if expand:
+		await battle_node.intro_done
+		world.visible = false
+	else:
+		await fade_to(0.0, 0.2)
 	var result: String = await battle_node.finished
 	await fade_to(1.0, 0.35)
-	battle_node.queue_free()
+	stage.queue_free()
 	battle_node = null
 	if world:
 		world.visible = true

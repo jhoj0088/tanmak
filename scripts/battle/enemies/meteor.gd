@@ -23,7 +23,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 유성우가 천천히 떨어진다. 소원을 다 들은 것 같다. (자비를 베풀 수 있다)"
+		return "* 유성우가 천천히 떨어진다. 소원을 다 들은 것 같다. (화해할 수 있다)"
 	return ["* 유성 하나가 '나 좀 봐 줘!' 하고 지나갔다.", "* 코어가 '불규칙한 빛'이라며 유성을 지우려 한다.", "* 꼬리가 길수록 빠르다. 소원을 빌 시간은 짧다."][randi() % 3]
 
 
@@ -68,6 +68,18 @@ func update_attack(b, delta: float) -> void:
 	for j in 3:
 		var tail = b.add(start - v.normalized() * (10 + j * 9), v, 4 - j, Color(0.6, 0.75, 1.0, 0.8 - j * 0.2), 0)
 		tail.delay = 0.0
+	if spareable:
+		return
+	# 큰 별똥별: 가끔 하나가 중간에서 부서져 조각으로 흩어진다 (보통·어려움은 더 자주, 조각도 더 많이)
+	if randi() % (5 - b.level()) == 0:
+		var big = b.add(Vector2(randf_range(box.position.x + 60, box.end.x + 100), box.position.y - 20), Vector2(-150, 210).normalized() * 170.0 * k, 9, Color(1.0, 0.8, 0.5), 0)
+		big.data["y"] = randf_range(box.position.y + box.size.y * 0.3, box.position.y + box.size.y * 0.6)
+		big.fn = func(q, _d):
+			if q.pos.y >= q.data["y"]:
+				b.burst(q, b.dense(6), 85.0 * k, 4, Color(1.0, 0.8, 0.5), 0.4)
+	# 어려움: 반대 방향(왼쪽 위 → 오른쪽 아래) 별똥별이 섞인다
+	if b.level() >= 2 and randi() % 3 == 0:
+		b.add(Vector2(randf_range(box.position.x - 120, box.end.x - 20), box.position.y - 20), Vector2(150, 210).normalized() * 200.0 * k, 5, Color(0.7, 0.85, 1.0), 0)
 
 
 func kill_text() -> Array:

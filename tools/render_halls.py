@@ -46,7 +46,7 @@ def light(c, t):
 
 
 C = {
-    "void": hx("06080e"), "ceil": hx("06080e"), "ceil2": hx("181d2a"),
+    "void": hx("2e3a4f"), "ceil": hx("2e3a4f"), "ceil2": hx("181d2a"),
     "g1": hx("a3a3a2"), "g1d": hx("878684"), "g1l": hx("c3c2bf"),
     "red": hx("94675b"), "redd": hx("74493f"), "redl": hx("b08072"),
     "blk": hx("2a2a2f"), "blkl": hx("45454d"),

@@ -48,7 +48,7 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 	if not open:
 		var free: bool = Game.dev and main.world != null and not main.is_busy() and not main.dialogue.active \
-				and not main.menu.open and main.battle_node == null and not main.minimap.big
+				and not main.menu.open and main.battle_node == null and not main.minimap.blocking()
 		if free and Input.is_action_just_pressed("dev"):
 			_open()
 		elif free and Input.is_action_just_pressed("dev_next"):

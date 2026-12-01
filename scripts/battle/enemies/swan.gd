@@ -67,20 +67,23 @@ func update_attack(b, delta: float) -> void:
 		# 깃털 부채: 하트를 조준
 		pt = 0.95 / k
 		var base: float = b.aim(src)
-		var n := 2 if angry else 1
+		# 깃털 다섯 갈래 (화나면 일곱, 보통·어려움은 양쪽에 하나씩 더)
+		var n: int = (3 if angry else 2) + (0 if spareable else b.level())
 		for j in range(-n, n + 1):
 			b.add(src, Vector2.RIGHT.rotated(base + j * 0.22) * 150.0 * k, 5, Color(0.6, 0.65, 1.0), 1)
 	else:
 		# "반례!": 상자 가장자리에서 깜빡이다가 하트를 향해 빠르게 날아온다
 		pt = (0.6 if angry else 1.0) / k
-		var edge := randi() % 3
-		var p := Vector2(randf_range(b.box.position.x, b.box.end.x), b.box.position.y - 14)
-		if edge == 1:
-			p = Vector2(b.box.position.x - 14, randf_range(b.box.position.y, b.box.end.y))
-		elif edge == 2:
-			p = Vector2(b.box.end.x + 14, randf_range(b.box.position.y, b.box.end.y))
-		var bl = b.add(p, (b.soul - p).normalized() * 240.0 * k, 6, Color(1.0, 0.3, 0.3), 1)
-		bl.delay = 0.7
+		# 반례가 한 번에 둘씩 (보통 셋, 어려움 넷). 깜빡이는 시간이 조금씩 달라 차례로 날아온다
+		for j in 2 + (0 if spareable else b.level()):
+			var edge := randi() % 3
+			var p := Vector2(randf_range(b.box.position.x, b.box.end.x), b.box.position.y - 14)
+			if edge == 1:
+				p = Vector2(b.box.position.x - 14, randf_range(b.box.position.y, b.box.end.y))
+			elif edge == 2:
+				p = Vector2(b.box.end.x + 14, randf_range(b.box.position.y, b.box.end.y))
+			var bl = b.add(p, (b.soul - p).normalized() * 240.0 * k, 6, Color(1.0, 0.3, 0.3), 1)
+			bl.delay = 0.7 + j * 0.25
 		Snd.play("warn")
 
 

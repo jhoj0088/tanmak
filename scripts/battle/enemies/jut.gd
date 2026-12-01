@@ -57,7 +57,7 @@ func _check_spare() -> void:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 주T가 벌점 수첩을 덮었다. (자비를 베풀 수 있다)"
+		return "* 주T가 벌점 수첩을 덮었다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* 주T의 호루라기 소리가 갈라진다."
 	return ["* 주T가 손전등으로 구석구석을 비춘다.", "* 복도 끝 CCTV의 빨간 불이 깜빡인다.", "* 주T가 벌점 수첩을 넘긴다. 당신 이름이 벌써 적혀 있다.",

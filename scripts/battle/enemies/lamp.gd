@@ -24,7 +24,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 가로등이 땅만 은은하게 비춘다. 하늘에 별이 돌아왔다. (자비를 베풀 수 있다)"
+		return "* 가로등이 땅만 은은하게 비춘다. 하늘에 별이 돌아왔다. (화해할 수 있다)"
 	if shaded:
 		return "* 갓을 쓴 가로등이 아직 조금 눈부시다."
 	return ["* 가로등의 빛이 사방으로 번진다. 하늘까지.", "* 눈이 부셔서 탄이 잘 안 보인다.", "* 가로등: '밝으면 안전하잖아! 밝은 게 좋은 거잖아!'"][randi() % 3]
@@ -76,14 +76,19 @@ func update_attack(b, delta: float) -> void:
 	var top := Vector2(box.get_center().x, box.position.y - 30)
 	if shaded:
 		# 갓을 쓰면 아래쪽 부채꼴로만 퍼진다
-		for j in 7:
-			var ang := PI / 2.0 + (j - 3) * 0.22 + sin(spin) * 0.15
+		var rays: int = b.dense(9)
+		for j in rays:
+			var ang := PI / 2.0 + (j - (rays - 1) / 2.0) * (1.4 / rays) + sin(spin) * 0.15
 			b.add(top, Vector2.RIGHT.rotated(ang) * 150.0 * k, 5, Color(1.0, 0.9, 0.5))
 	else:
 		for bl in b.ring(top, 14, 130.0 * k, 5, Color(1.0, 0.95, 0.6), spin):
 			pass
-		if randi() % 3 == 0:
+		if randi() % 2 == 0:
 			b.laser(top, b.aim(top), 0.6, 0.3, 10, Color(1.0, 0.95, 0.6))
+			if b.level() >= 2:
+				# 어려움: 빛줄기가 양옆으로 하나씩 더
+				for off in [-0.35, 0.35]:
+					b.laser(top, b.aim(top) + off, 0.8, 0.3, 8, Color(1.0, 0.95, 0.6))
 
 
 func kill_text() -> Array:

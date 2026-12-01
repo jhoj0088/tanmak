@@ -59,7 +59,7 @@ func _available() -> Array:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 코어의 계산이 멈췄다. 나누어떨어지지 않는 값이 남았다. (자비를 베풀 수 있다)"
+		return "* 코어의 계산이 멈췄다. 나누어떨어지지 않는 값이 남았다. (화해할 수 있다)"
 	if hp < max_hp / 4:
 		return "* 코어의 고리가 삐걱거린다. 대칭이 깨지고 있다."
 	return ["* [ 오차 0%. 낭비 0%. 불완전 요소 0%. ]", "* 서버 랙의 불빛이 일제히 깜빡인다.", "* 보여 준 오류: %d / 3" % shown,
