@@ -3,7 +3,7 @@ extends RefCounted
 ##
 ## 초상화 (대화창 위에 서는 역전재판식 상반신) 넣는 법 — 코드는 건드리지 않아도 된다:
 ##   art/portraits/<id>.png            기본 표정      예) art/portraits/bjkim.png
-##   art/portraits/<id>_<표정>.png     표정           예) art/portraits/bjkim_화남.png  ← 대사 "BJ KIM(화남): ..."
+##   art/portraits/<id>_<표정>.png     표정           예) art/portraits/phage_anger.png  ← 대사 "파지 T4(분노): ..." (MOOD_FILE)
 ##   규격: 96×96 (2배 픽셀로 화면 192×192), 투명 배경 PNG, 아래 끝이 대화창 위에 닿는다.
 ##         배경을 칠한 네모 그림을 넣으면 자동으로 흰 액자가 둘러진다.
 ##   주인공은 id "player". 그림이 없는 캐릭터는 초상화 없이 명패만 나온다.
@@ -28,6 +28,14 @@ const LIST := {
 	"책벌레": {"id": "bookworm", "tab": P.WOOD_500},
 	"카레 냄비": {"id": "curry", "tab": P.PEACH_500, "ink": P.DAY_INK},
 	"로봇": {"id": "robot", "tab": P.WALL_500, "ink": P.DAY_INK},
+	"가로등": {"id": "lamp", "tab": P.PILLAR_500, "ink": P.DAY_INK},
+	"무한대": {"id": "infinity", "tab": P.VIOLET_500},
+	"거울 속의 나": {"id": "mirror", "tab": P.WOOD_700},
+	"효소 가위": {"id": "enzyme", "tab": P.PEACH_500, "ink": P.DAY_INK},
+	"세탁기": {"id": "washer", "tab": P.BLUE_500},
+	"휴지통": {"id": "trash", "tab": P.WALL_500, "ink": P.DAY_INK},
+	"개구리 #7": {"id": "frog", "tab": P.LIME_700},
+	"졸업한 선배": {"id": "ghost_senior", "tab": P.VIOLET_300},
 	"???": {"id": "unknown", "tab": P.DAY_MUTED},
 }
 
@@ -50,9 +58,16 @@ static func tab_ink(name: String) -> Color:
 ## 96×96 초상화가 아직 없을 때 대신 쓰는 그림 (전투 화면 옆 칸의 64×64)
 const FALLBACK_FACE := {
 	"bjkim": "res://art/battle_ui/px2/bjkim_portrait.png",
-	"player": "res://art/battle_ui/px2/player_portrait.png",
+	"player": "res://art/battle_ui/px2/player_portrait_m.png",
 }
 const PORTRAIT_DIR := "res://art/portraits/"
+
+## 대사의 한글 표정 → 파일 이름. "파지 T4(분노): ..." 는 art/portraits/phage_anger.png 를 쓴다.
+## (보스 7명 표정 그림: artworks/boss-expressions 에서 옮겨 온 것. 나머지는 tools/namoji_portrait.py 로 그린 5종)
+const MOOD_FILE := {
+	"기쁨": "joy", "웃음": "joy", "분노": "anger", "화남": "anger", "슬픔": "sadness", "당황": "flustered",
+	"놀람": "surprise", "냉정": "cold", "결의": "determined",
+}
 
 static var _faces := {}      # "id|표정" -> Texture2D 또는 null
 static var _framed := {}     # Texture2D -> 배경이 칠해진 그림인가
@@ -77,7 +92,7 @@ static func portrait(name: String, mood := "") -> Texture2D:
 		return _faces[key]
 	var paths: Array = []
 	if mood != "":
-		paths.append(PORTRAIT_DIR + id + "_" + mood + ".png")
+		paths.append(PORTRAIT_DIR + id + "_" + MOOD_FILE.get(mood, mood) + ".png")
 	paths.append(PORTRAIT_DIR + id + ".png")
 	if FALLBACK_FACE.has(id):
 		paths.append(FALLBACK_FACE[id])

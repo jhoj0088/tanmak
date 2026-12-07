@@ -42,7 +42,7 @@ func intro() -> String:
 
 func flavor(_b) -> String:
 	if spareable:
-		return "* 렌즈 선생의 안경에 당신이 또렷하게 비친다. (화해할 수 있다)"
+		return "* 렌즈 선생의 안경에 내가 또렷하게 비친다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* 렌즈 선생의 안경에 금이 갔다."
 	return ["* 렌즈 선생이 박자에 맞춰 고개를 끄덕인다.", "* 암실에 레이저 냄새가 난다. 레이저에 냄새가 있었나?",
@@ -77,25 +77,25 @@ func on_hurt(_b, _dmg: int) -> void:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 렌즈 선생 - 공격 4 방어 1", "* 광학 담당. 흐릿한 것을 참지 못한다. 모든 공격이 음악의 박자에 맞는다.",
+			await b.say(["* 렌즈 선생 - 공격 4 방어 1", "* 광학 담당 선생님이다. 흐릿한 것을 참지 못한다. 모든 공격이 음악의 박자에 맞는다.",
 				"* 공격을 거의 맞지 않고(1번 이하) 넘긴 뒤 '초점 맞춰 주기'를 세 번 성공하면 물러난다."])
 		1:
 			if last_hits < 0:
 				await b.say(["* 아직 관측이 시작되지 않았다.", "* (먼저 공격을 한 번 피해 보자.)"])
 			elif last_hits > 1:
-				await b.say(["* 당신은 초점을 맞추려 했지만, 방금 맞은 충격으로 눈이 흔들린다.", "렌즈 선생: 흐릿해! 흔들리지 말게. (두 번 이상 맞으면 안 된다)"])
+				await b.say(["* 초점을 맞추려 했지만, 방금 맞은 충격으로 눈이 흔들린다.", "렌즈 선생: 흐릿해! 흔들리지 말게. (두 번 이상 맞으면 안 된다)"])
 			else:
 				focus_count += 1
 				last_hits = -1
 				Snd.play("correct")
 				if focus_count >= 3:
 					spareable = true
-					await b.say(["* 당신은 흔들림 없이 렌즈 선생을 바라보았다.", "* 세 번째 초점이 맞았다. 상이 또렷하게 맺혔다!"])
+					await b.say(["* 흔들림 없이 렌즈 선생을 바라보았다.", "* 세 번째 초점이 맞았다. 상이 또렷하게 맺혔다!"])
 				else:
-					await b.say(["* 당신은 흔들림 없이 렌즈 선생을 바라보았다.", "* 초점이 맞았다! (%d / 3)" % focus_count])
+					await b.say(["* 흔들림 없이 렌즈 선생을 바라보았다.", "* 초점이 맞았다! (%d / 3)" % focus_count])
 		2:
 			wiped = true
-			await b.say(["* 당신은 렌즈 선생의 안경을 닦아 주었다.", "* 이번 턴은 공격이 조금 느려진다."])
+			await b.say(["* 렌즈 선생의 안경을 닦아 주었다.", "* 이번 턴은 공격이 조금 느려진다."])
 
 
 func begin_attack(b) -> void:
@@ -205,7 +205,7 @@ func draw_attack(b) -> void:
 
 
 func not_yet_text() -> Array:
-	return ["* 살려 주려 했다.", "* 렌즈 선생: '아직 상이 흐릿하네.' (거의 맞지 않고 공격을 넘긴 뒤 초점을 맞춰 주자)"]
+	return ["* 화해하려 했다.", "* 렌즈 선생: '아직 상이 흐릿하네.' (거의 맞지 않고 공격을 넘긴 뒤 초점을 맞춰 주자)"]
 
 
 func kill_text() -> Array:

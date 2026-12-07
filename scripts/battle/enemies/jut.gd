@@ -60,7 +60,7 @@ func flavor(_b) -> String:
 		return "* 주T가 벌점 수첩을 덮었다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* 주T의 호루라기 소리가 갈라진다."
-	return ["* 주T가 손전등으로 구석구석을 비춘다.", "* 복도 끝 CCTV의 빨간 불이 깜빡인다.", "* 주T가 벌점 수첩을 넘긴다. 당신 이름이 벌써 적혀 있다.",
+	return ["* 주T가 손전등으로 구석구석을 비춘다.", "* 복도 끝 CCTV의 빨간 불이 깜빡인다.", "* 주T가 벌점 수첩을 넘긴다. 내 이름이 벌써 적혀 있다.",
 			"* 한 일: %d / 3  (대답 · 사유서 · 벌점)" % _progress()][randi() % 4]
 
 
@@ -92,7 +92,7 @@ func on_hurt(_b, _dmg: int) -> void:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 주T - 공격 4 방어 1", "* 기숙사 사감. 밤마다 304호 앞에서 발소리를 죽인다. 깨우지 않으려고.",
+			await b.say(["* 주T - 공격 4 방어 1", "* 기숙사 사감 선생님이다. 밤마다 304호 앞에서는 발소리를 죽인다. 학생들을 깨우지 않으려고.",
 				"* 점호에 대답하고, 사유서를 솔직히 쓰고, 벌점을 받아들이면 물러난다."])
 		1:
 			if answered:
@@ -118,17 +118,17 @@ func on_act(b, i: int) -> void:
 			if k2 == 0:
 				wrote = true
 				Snd.play("correct")
-				await b.say(["* 당신은 있는 그대로 적었다.", "주T: ...솔직하군. 변명보다 낫다."])
+				await b.say(["* 있는 그대로 적었다.", "주T: ...솔직하군. 변명보다 낫다."])
 			else:
 				angry = true
 				Snd.play("wrong")
 				await b.say(["주T: CCTV에 다 찍혔다! 거짓말은 벌점 두 배!", "* (다음 공격이 거세진다)"])
 		3:
 			if accepted:
-				await b.say(["* 벌점은 이미 받았다. 1점."])
+				await b.say(["* 벌점은 이미 1점 받았다."])
 				return
 			accepted = true
-			await b.say(["* 당신은 '벌점 주세요'라고 말했다.", "주T: ...받겠다는 학생은 처음이군. 1점만 준다."])
+			await b.say(["* '벌점 주세요'라고 말했다.", "주T: ...받겠다는 학생은 처음이군. 1점만 준다."])
 	_check_spare()
 
 
@@ -251,7 +251,7 @@ func draw_attack(b) -> void:
 
 
 func not_yet_text() -> Array:
-	return ["* 살려 주려 했다.", "* 주T: '점호가 안 끝났다!' (대답하고, 사유서를 쓰고, 벌점을 받아 보자)"]
+	return ["* 화해하려 했다.", "* 주T: '점호가 안 끝났다!' (대답하고, 사유서를 쓰고, 벌점을 받아 보자)"]
 
 
 func kill_text() -> Array:

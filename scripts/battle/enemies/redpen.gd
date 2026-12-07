@@ -64,14 +64,14 @@ func on_act(b, i: int) -> void:
 			talk += 1
 			last_talk = true
 			if talk == 1:
-				await b.say(["* 당신은 수업 시간에 이해 못 했던 부분을 질문했다.", "* GIL의 펜 끝이 살짝 떨렸다."])
+				await b.say(["* 수업 시간에 이해 못 했던 부분을 질문했다.", "* GIL의 펜 끝이 살짝 떨렸다."])
 			else:
 				spareable = true
 				Snd.play("correct")
-				await b.say(["* 당신은 한 번 더, 진지하게 질문했다.", "* GIL은 누군가 질문해 준 게 아주 오랜만인 것 같다."])
+				await b.say(["* 한 번 더, 진지하게 질문했다.", "* GIL은 누군가 질문해 준 게 아주 오랜만인 것 같다."])
 		2:
 			angry = true
-			await b.say(["* 당신은 구겨진 답안지를 내밀었다.", "* GIL이 신나서 채점하기 시작했다! (다음 공격이 거세진다)"])
+			await b.say(["* 구겨진 답안지를 내밀었다.", "* GIL이 신나서 채점하기 시작했다! (다음 공격이 거세진다)"])
 
 
 func begin_attack(b) -> void:

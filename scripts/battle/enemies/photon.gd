@@ -45,16 +45,16 @@ func bubble(_b) -> String:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 광자 - 공격 3 방어 0", "* 빛 알갱이. 입자이면서 파동이다. 박자마다 공격한다. 어느 한쪽으로만 불리는 걸 싫어한다."])
+			await b.say(["* 광자 - 공격 3 방어 0", "* 빛 알갱이다. 입자이면서 파동이다. 박자마다 공격한다. 어느 한쪽으로만 불리는 걸 싫어한다."])
 			return
 		1:
 			observed = true
 			form = 1
-			await b.say(["* 당신은 광자를 뚫어지게 쳐다보았다.", "* 관측당한 광자가 점 하나로 굳었다! (이번 턴은 레이저만 쏜다)"])
+			await b.say(["* 광자를 뚫어지게 쳐다보았다.", "* 관측당한 광자가 점 하나로 굳었다! (이번 턴은 레이저만 쏜다)"])
 		2:
 			waved = true
 			form = 2
-			await b.say(["* 당신은 '넌 파동이야'라고 말해 주었다.", "* 광자가 넘실거리기 시작했다! (이번 턴은 물결 탄만 쏜다)"])
+			await b.say(["* '넌 파동이야'라고 말해 주었다.", "* 광자가 넘실거리기 시작했다! (이번 턴은 물결 탄만 쏜다)"])
 	if observed and waved and not spareable:
 		spareable = true
 		Snd.play("correct")

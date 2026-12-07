@@ -200,7 +200,7 @@ func _draw_player_panel(f: Font) -> void:
 	var x0 := RIGHT_X
 	_draw_side_bg(x0)
 	var slot := _slot(x0)
-	_draw_portrait(f, slot, "player_portrait", Game.DIFF_TAGS[Game.difficulty], th["accent"], th["on_accent"])
+	_draw_portrait(f, slot, "player_portrait_m", Game.DIFF_TAGS[Game.difficulty], th["accent"], th["on_accent"])
 
 	var x := x0 + 14.0
 	var vx := x + 44.0
@@ -310,31 +310,11 @@ func _draw_bubble(f: Font) -> void:
 	Kit.text(self, r.position + Vector2(10, 19), b.bubble, day["ink"], Game.FS, Kit.LH_S)
 
 
+## 게임 오버: 화면 가운데에 GAME OVER 를 크게 띄운다.
 func _draw_gameover(f: Font) -> void:
 	draw_rect(Rect2(-20, -20, SCREEN_W + 40, SCREEN_H + 40), th["panel"])
-	var c := Vector2(320, 110)
-	var px := 6.0
-	var o := c - Vector2(7, 6) * px / 2.0
-	if b.mode_t < 0.7:
-		Kit.heart(self, o, th["signal"], px)
-	elif b.mode_t < 1.6:
-		# 하트가 둘로 갈라져 벌어진다
-		var spread := roundf((b.mode_t - 0.7) * 30.0 / 2.0) * 2.0
-		for y in Kit.HEART_ROWS.size():
-			var row: String = Kit.HEART_ROWS[y]
-			for x in row.length():
-				if row[x] != "1":
-					continue
-				var dx := -spread if x < 3 else spread
-				if x == 3:
-					dx = -spread if y % 2 == 0 else spread      # 가운데 줄은 톱니처럼 갈라진다
-				draw_rect(Rect2(o.x + x * px + dx, o.y + y * px + (y * 2.0 if x >= 3 else 0.0) * (b.mode_t - 0.7), px, px), th["signal"])
-	var a := clampf((b.mode_t - 1.2) / 0.8, 0.0, 1.0)
-	draw_string(f, Vector2(4, 204), "GAME OVER", HORIZONTAL_ALIGNMENT_CENTER, SCREEN_W, 60, Color(P.NIGHT_950, a))
-	draw_string(f, Vector2(0, 200), "GAME OVER", HORIZONTAL_ALIGNMENT_CENTER, SCREEN_W, 60, Color(th["ink"], a))
+	var a := clampf(b.mode_t / 0.8, 0.0, 1.0)
+	draw_string(f, Vector2(4, 234), "GAME OVER", HORIZONTAL_ALIGNMENT_CENTER, SCREEN_W, 72, Color(P.NIGHT_950, a))
+	draw_string(f, Vector2(0, 230), "GAME OVER", HORIZONTAL_ALIGNMENT_CENTER, SCREEN_W, 72, Color(th["ink"], a))
 	if b.mode_t > 1.8:
-		var r := Rect2(110, 252, 420, 96)
-		Kit.panel(self, r, Kit.BOX)
-		Kit.tab(self, r.position + Vector2(14, -14), "나머지", P.LIME_500, P.DAY_INK, Kit.BOX)
-		Kit.text(self, r.position + Vector2(22, 44), "포기하지 마...\n아직 증명은 끝나지 않았어!", Kit.BOX["ink"], Game.FL, Kit.LH)
-		Kit.keys(self, Vector2(282, 400), [["Z", "다시 도전"]], th)
+		Kit.keys(self, Vector2(282, 320), [["Z", "다시 도전"]], th)

@@ -77,9 +77,9 @@ func phone(msg_id: String) -> void:
 	main.toast("휴대폰이 진동한다. (C 메뉴 → 휴대폰)")
 
 
-## 보스를 살려 준 뒤 보이는 '기억' 장면
 ## 컷신: 그림(art/cutscene/<image>.png)을 띄운 채 대사를 보여 주고, 끝나면 검은 화면으로 돌아간다.
-func cutscene(image: String, lines: Array) -> void:
+## stay_black = true 면 검은 화면인 채로 끝난다 (바로 뒤에 카드나 다른 장면이 올 때).
+func cutscene(image: String, lines: Array, stay_black := false) -> void:
 	await main.fade_to(1.0, 0.3)
 	var hidden: bool = main.world != null and main.world.visible
 	if hidden:
@@ -91,9 +91,10 @@ func cutscene(image: String, lines: Array) -> void:
 	main.cutscene_off()
 	if hidden:
 		main.world.visible = true
-		await main.fade_to(0.0, 0.4)
+		if not stay_black:
+			await main.fade_to(0.0, 0.4)
 
 
-## image: art/cutscene/<image>.png (304×152) 가 있으면 위쪽 칸에 그림으로 보여 준다.
+## 보스를 살려 준 뒤 보이는 '기억' 장면. image: art/cutscene/<image>.png (352×198)
 func memory(lines: Array, image := "") -> void:
 	await main.show_memory(lines, image)

@@ -18,9 +18,11 @@ func is_solid() -> bool:
 	return info.get("solid", true)
 
 
+## 부딪히는 네모. 위아래로 한 칸쯤 두께가 있어서, 아래에서 다가가도 주인공이 이 인물을 가리지 않는다
+## (주인공 발이 인물 발보다 20px 아래에서 멈춘다 → 인물 얼굴이 보인다)
 func get_rect() -> Rect2:
 	var hw: float = info.get("half_width", 12.0)
-	return Rect2(position.x - hw, position.y - 10, hw * 2, 12)
+	return Rect2(position.x - hw, position.y - 12, hw * 2, 24)
 
 
 ## 주인공이 말을 걸었을 때: 제자리에서 톡 뛴다

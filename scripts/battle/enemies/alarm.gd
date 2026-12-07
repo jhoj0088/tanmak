@@ -46,12 +46,12 @@ func on_act(b, i: int) -> void:
 			if pressed >= 2:
 				spareable = true
 				Snd.play("correct")
-				await b.say(["* 당신은 버튼을 한 번 더 꾹 눌렀다.", "* 알람이 멈췄다. 기숙사가 다시 조용해졌다."])
+				await b.say(["* 버튼을 한 번 더 꾹 눌렀다.", "* 알람이 멈췄다. 기숙사가 다시 조용해졌다."])
 			else:
-				await b.say(["* 당신은 끄기 버튼을 눌렀다.", "* 소리가 조금 작아졌다. 한 번 더 눌러야 할 것 같다."])
+				await b.say(["* 끄기 버튼을 눌렀다.", "* 소리가 조금 작아졌다. 한 번 더 눌러야 할 것 같다."])
 		2:
 			snoozed = true
-			await b.say(["* 당신은 '5분만 더...'라고 중얼거렸다.", "* 알람 시계가 격분했다! (다음 공격이 거세진다)"])
+			await b.say(["* '5분만 더...'라고 중얼거렸다.", "* 알람 시계가 격분했다! (다음 공격이 거세진다)"])
 
 
 func begin_attack(b) -> void:

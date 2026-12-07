@@ -10,19 +10,20 @@ var chosen := false
 var options: Array = []
 var picking := false      # '새 게임'을 고른 뒤 난이도를 고르는 중
 var diff_sel := 0
+var showing_controls := false   # 조작법 화면이 떠 있다
 
 
 func _ready() -> void:
-	options = ["새 게임", "개발자 모드"]
+	options = ["새 게임", "조작법", "개발자 모드"]
 	if Game.has_save():
-		options = ["이어하기", "새 게임", "개발자 모드"]
+		options = ["이어하기", "새 게임", "조작법", "개발자 모드"]
 	diff_sel = Game.difficulty
 
 
 func _process(delta: float) -> void:
 	t += delta
 	queue_redraw()
-	if chosen or t < 0.5:
+	if chosen or t < 0.5 or showing_controls:
 		return
 	if picking:
 		var n := Game.DIFF_NAMES.size()
@@ -50,6 +51,14 @@ func _process(delta: float) -> void:
 		Snd.play("select")
 		if options[sel] == "개발자 모드":
 			Game.set_dev(not Game.dev)
+			return
+		if options[sel] == "조작법":
+			showing_controls = true
+			visible = false
+			await main.show_controls(false)
+			visible = true
+			showing_controls = false
+			t = 0.3
 			return
 		if options[sel] == "이어하기":
 			chosen = true
@@ -243,7 +252,7 @@ func _draw() -> void:
 		var note: String = Game.wrap(Game.DIFF_NOTES[diff_sel], box.size.x - 28, Game.FS)
 		UI.text(self, Vector2(box.position.x + 14, box.end.y - 28), note, th["muted"], Game.FS, UI.LH_S)
 
-	var hints: Array = [["패드", "이동"], ["Z", "확인"], ["X", "취소·폭탄"], ["C", "메뉴"], ["S", "달리기·정밀 이동"]] if Touch.enabled else [["방향키", "이동"], ["Z", "확인"], ["X", "취소"], ["C", "메뉴"], ["Shift", "달리기"]]
+	var hints: Array = [["패드", "이동"], ["Z", "확인"], ["X", "취소·폭탄"], ["C", "메뉴"], ["S", "달리기·정밀 이동"]] if Touch.enabled else [["방향키·WASD", "이동"], ["Z", "확인"], ["X", "취소"], ["C", "메뉴"], ["Shift", "달리기"]]
 	if picking:
 		hints = [["Z", "시작"], ["X", "뒤로"]]
 	draw_rect(Rect2(0, 452, 640, 28), P.NIGHT_950)

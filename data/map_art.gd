@@ -4,9 +4,9 @@ extends RefCounted
 ##   big / mini = 그림 경로 (화면에는 2배로 그린다)
 
 const FLOORS := {
-	"1F": {"crop": [-65.9, 171.0, 852.7, 536.0], "big": "res://art/map/floor_1f.png", "mini": "res://art/map/mini_1f.png"},
-	"2F": {"crop": [-65.9, 164.0, 852.7, 536.0], "big": "res://art/map/floor_2f.png", "mini": "res://art/map/mini_2f.png"},
-	"3F": {"crop": [-65.9, 159.0, 852.7, 536.0], "big": "res://art/map/floor_3f.png", "mini": "res://art/map/mini_3f.png"},
-	"4F": {"crop": [-65.9, 162.0, 852.7, 536.0], "big": "res://art/map/floor_4f.png", "mini": "res://art/map/mini_4f.png"},
-	"5F": {"crop": [-65.9, 163.0, 852.7, 536.0], "big": "res://art/map/floor_5f.png", "mini": "res://art/map/mini_5f.png"},
+	"1F": {"crop": [-98.4, 172.0, 914.8, 575.0], "big": "res://art/map/floor_1f.png", "mini": "res://art/map/mini_1f.png"},
+	"2F": {"crop": [-98.4, 163.0, 914.8, 575.0], "big": "res://art/map/floor_2f.png", "mini": "res://art/map/mini_2f.png"},
+	"3F": {"crop": [-98.4, 159.0, 914.8, 575.0], "big": "res://art/map/floor_3f.png", "mini": "res://art/map/mini_3f.png"},
+	"4F": {"crop": [-98.4, 162.0, 914.8, 575.0], "big": "res://art/map/floor_4f.png", "mini": "res://art/map/mini_4f.png"},
+	"5F": {"crop": [-98.4, 163.0, 914.8, 575.0], "big": "res://art/map/floor_5f.png", "mini": "res://art/map/mini_5f.png"},
 }

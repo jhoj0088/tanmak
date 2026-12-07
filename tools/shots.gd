@@ -52,7 +52,7 @@ func run() -> void:
 	main.title = null
 	game.new_game()
 	game.set_flag("met_namoji")
-	game.objective = "A동 → 중앙 홀 → S동 서쪽 끝, S512 수학 강의실에 들어가자."
+	game.objective = "S동 서쪽 끝에 있는 S512 수학 강의실에 들어가자."
 	game.items = ["매점 빵", "딸기 우유", "초코바"]
 	for id in ["mom1", "jk1", "mom2"]:
 		game.set_flag("msg_" + id)
@@ -63,7 +63,7 @@ func run() -> void:
 	await pause(3.2)          # 방 이름 알림이 사라질 때까지
 
 	# 대화
-	main.say(["나머지: 메인 서버 〈코어〉가 학교를 '완벽하게' 다시 계산했거든.", "* 나머지는 당신의 명찰 뒤로 쏙 숨었다."])
+	main.say(["나머지: 메인 서버인 〈코어〉가 학교를 '완벽하게' 되도록 다시 계산했거든.", "* 작은 마름모 모양의 빛으로 된 나머지는 내 명찰 뒤로 쏙 숨었다."])
 	await pause(2.2)
 	await shot("03_dialogue")
 	await tap("confirm")
@@ -98,13 +98,32 @@ func run() -> void:
 
 	# 메뉴
 	await tap("menu")
-	await pause(0.2)
-	await shot("07_menu_bag")
+	await pause(0.3)
+	await shot("07_menu_icons")
+	await tap("confirm")
+	await pause(0.1)
+	await shot("07b_menu_bag")
+	await tap("confirm")
+	await pause(0.1)
+	await shot("07c_menu_bag_use")
+	await tap("cancel")
+	await tap("cancel")
 	await tap("move_right")
 	await tap("move_right")
+	await tap("confirm")
 	await pause(0.1)
 	await shot("08_menu_phone")
 	await tap("cancel")
+	await tap("move_right")
+	await tap("confirm")
+	await pause(0.1)
+	await shot("08b_menu_card")
+	await tap("cancel")
+	await tap("move_right")
+	await tap("confirm")
+	await pause(0.1)
+	await shot("08c_menu_settings")
+	await tap("menu")
 	await pause(0.4)
 
 	# 큰 지도
@@ -137,7 +156,7 @@ func run() -> void:
 
 	# 컷신 (전체 화면 그림 + 대화창)
 	main.world.visible = false
-	main.cutscene_on("corridor")
+	main.cutscene_on("prologue_sleep")
 	main.say(["[ 융합 프로토콜 v6.0 을 실행합니다. ]"])
 	await pause(1.5)
 	await shot("12b_cutscene")

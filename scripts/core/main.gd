@@ -8,6 +8,7 @@ const DialogueScript = preload("res://scripts/ui/dialogue_box.gd")
 const MenuScript = preload("res://scripts/ui/menu.gd")
 const TitleScript = preload("res://scripts/ui/title.gd")
 const CardScript = preload("res://scripts/ui/card.gd")
+const ControlsScript = preload("res://scripts/ui/controls.gd")
 const MinimapScript = preload("res://scripts/ui/minimap.gd")
 const DevMenuScript = preload("res://scripts/ui/dev_menu.gd")
 const Rooms = preload("res://data/rooms.gd")
@@ -148,8 +149,22 @@ func start_new_game(difficulty := 0) -> void:
 	title = null
 	Game.new_game()
 	Game.set_difficulty(difficulty)
+	# 시작하기 전에 조작법을 한 번 보여 준다
+	await show_controls()
+	await fade_to(1.0, 0.3)
 	await run_event("prologue")
 	busy -= 1
+
+
+## 조작법 화면 (scripts/ui/controls.gd). 닫힐 때까지 기다린다.
+## start = true: 새 게임 직전 ("시작한다"), false: 타이틀/메뉴에서 다시 보기 ("닫는다")
+func show_controls(start := true) -> void:
+	var c: Node2D = ControlsScript.new()
+	c.start = start
+	ui_layer.add_child(c)
+	if start:
+		fade.modulate.a = 0.0
+	await c.closed
 
 
 func continue_game() -> void:
@@ -222,6 +237,16 @@ func save_here() -> void:
 		Game.save_game(world.room_id, world.player.position, world.player.facing)
 
 
+## ESC 메뉴 > 게임 > 타이틀로 돌아가기
+func back_to_title() -> void:
+	busy += 1
+	await fade_to(1.0, 0.4)
+	menu.force_close()
+	clear_world()
+	busy -= 1
+	show_title()
+
+
 # ---------------------------------------------------------------- 이야기
 func run_event(event_name: String, arg = null) -> void:
 	for s in stories:
@@ -266,7 +291,7 @@ func cutscene_off() -> void:
 
 
 ## 기억 장면: 화면이 검게 가라앉고, 회색 글씨로 짧은 회상이 흐른다.
-## image 를 주면 art/cutscene/<image>.png (304×152) 를 위쪽 칸에 2배로 보여 준다.
+## image 를 주면 art/cutscene/<image>.png (352×198) 를 2배로 보여 준다.
 func show_memory(lines: Array, image := "") -> void:
 	busy += 1
 	await fade_to(1.0, 0.6)
@@ -299,7 +324,17 @@ func show_card(big: String, small: String, sec := 2.6) -> void:
 	busy -= 1
 
 
+## 전투를 연다. 게임 오버 뒤 '다시 도전'을 고르면 전투 전 화면(필드)으로 돌아왔다가 처음부터 다시 연다.
 func battle(enemy_id: String) -> String:
+	while true:
+		var result: String = await _battle_once(enemy_id)
+		if result != "retry":
+			return result
+		await wait(0.6)       # 전투 전 화면을 잠깐 보여 준 뒤 다시 시작
+	return ""
+
+
+func _battle_once(enemy_id: String) -> String:
 	busy += 1
 	var prev_music := Snd.music_name()
 	Snd.stop_music()

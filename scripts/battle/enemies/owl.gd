@@ -72,7 +72,7 @@ func flavor(_b) -> String:
 		return "* BJ KIM의 더듬이가 기분 좋게 깜빡인다. (화해할 수 있다)"
 	if hp < max_hp / 3:
 		return "* BJ KIM의 넥타이가 삐뚤어졌다. 보이지 않으니 좌우를 맞추기 어렵다."
-	return ["* BJ KIM이 분필을 고쳐 잡았다.", "* 방 전체가 칠판처럼 고요하다.", "* BJ KIM의 더듬이에서 물결이 퍼진다. 당신의 위치를 '듣고' 있다.",
+	return ["* BJ KIM이 분필을 고쳐 잡았다.", "* 방 전체가 칠판처럼 고요하다.", "* BJ KIM의 더듬이에서 물결이 퍼진다. 내 위치를 '듣고' 있다.",
 			"* 맞힌 명제: %d / 3" % solved][randi() % 4]
 
 
@@ -237,7 +237,7 @@ func update_attack(b, delta: float) -> void:
 
 
 func not_yet_text() -> Array:
-	return ["* 살려 주려 했다.", "* 하지만 BJ KIM은 '일지가 아직 끝나지 않았다'고 했다. (명제 세 문제와 대칭 설명)"]
+	return ["* 화해하려 했다.", "* 하지만 BJ KIM은 '일지가 아직 끝나지 않았다'고 했다. (명제 세 문제와 대칭 설명)"]
 
 
 func kill_text() -> Array:

@@ -44,6 +44,20 @@ static func draw_heart(ci: CanvasItem, pos: Vector2, size: float, col: Color) ->
 # ================================================================ 필드용
 ## 방 데이터의 "look" 값에 따라 그린다. (0,0) = 발 위치.
 static func draw_look(ci: CanvasItem, look: String, t: float, info: Dictionary) -> void:
+	# 픽셀 그림이 있는 인물/괴물은 그것으로 (없으면 아래 예전 코드 그림)
+	if FIELD_SPRITE.has(look):
+		var lift: float = FIELD_FLOAT.get(look, 0.0)
+		if lift > 0.0:
+			lift += roundf(sin(t * 2.5) * 1.5) * 2.0
+		if draw_field_sprite(ci, FIELD_SPRITE[look], lift):
+			return
+	if PERSON_STYLE.has(look) or look == "kid":
+		var st: Dictionary = PERSON_STYLE.get(look, {})
+		if look == "kid":
+			st = info.get("style", {})
+		var facing: int = info.get("facing", 1 if look == "ghost_senior" else 0)
+		if draw_person(ci, facing, st):
+			return
 	match look:
 		"namoji":
 			_shadow(ci, 8)
@@ -134,19 +148,211 @@ static func draw_look(ci: CanvasItem, look: String, t: float, info: Dictionary) 
 		"gate":
 			draw_gate(ci, t, info.get("label", "?"))
 		"lost":
-			# 누군가 잃어버린 물건: 바닥에서 작게 반짝인다
-			_oval(ci, Vector2(0, -2), 8, 3, Color(0, 0, 0, 0.25), 10)
-			ci.draw_rect(Rect2(-6, -8, 12, 7), Color(0.55, 0.75, 0.95))
+			# 누군가 잃어버린 물건: 바닥에서 작게 반짝인다 (2픽셀 격자)
+			ci.draw_rect(Rect2(-8, -2, 16, 4), Color(Pal.NIGHT_950, 0.25))
+			ci.draw_rect(Rect2(-8, -10, 16, 8), Pal.VIOLET_700)
+			ci.draw_rect(Rect2(-6, -8, 12, 4), Color(0.55, 0.75, 0.95))
 			ci.draw_rect(Rect2(-6, -8, 12, 2), Color(0.75, 0.9, 1.0))
-			var a2 := maxf(0.0, sin(t * 3.0))
-			ci.draw_line(Vector2(5, -14), Vector2(5, -8), Color(1, 1, 0.8, a2), 1)
-			ci.draw_line(Vector2(2, -11), Vector2(8, -11), Color(1, 1, 0.8, a2), 1)
+			if fmod(t, 1.6) < 0.8:
+				ci.draw_rect(Rect2(6, -18, 2, 6), Pal.PAPER)
+				ci.draw_rect(Rect2(4, -16, 6, 2), Pal.PAPER)
 		"sparkle":
-			var a := 0.5 + 0.5 * sin(t * 5.0)
-			ci.draw_line(Vector2(-6, -12), Vector2(6, -12), Color(1, 1, 0.7, a), 2)
-			ci.draw_line(Vector2(0, -18), Vector2(0, -6), Color(1, 1, 0.7, a), 2)
+			# 무언가 있는 자리: 2픽셀 격자 반짝이 (크게-작게 번갈아)
+			var big := fmod(t, 0.8) < 0.4
+			var col := Pal.PILLAR_300
+			ci.draw_rect(Rect2(-2, -14, 4, 4), Pal.PAPER)
+			ci.draw_rect(Rect2(-2, -20 if big else -18, 4, 6 if big else 4), col)
+			ci.draw_rect(Rect2(-2, -10, 4, 6 if big else 4), col)
+			ci.draw_rect(Rect2(-8 if big else -6, -14, 6 if big else 4, 4), col)
+			ci.draw_rect(Rect2(2, -14, 6 if big else 4, 4), col)
 		_:
 			pass
+
+
+# ================================================================ 필드 픽셀 그림
+## look 이름 -> art/field/<파일>.png  (tools/field_sprites.py 가 전투 초상에서 줄여 만든다)
+const FIELD_SPRITE := {
+	"washer": "washer", "virus": "virus", "trash": "trash", "swan": "swan", "prism": "prism", "phage": "phage",
+	"mirror": "mirror", "lamp": "lamp", "frog": "frog", "curry": "curry", "core": "core", "butterfly": "butterfly",
+	"alarm": "alarm", "empty_set": "empty_set", "enzyme": "enzyme", "flies": "flies", "infinity": "infinity",
+	"photon": "photon", "venn": "venn", "exam": "exam_math", "namoji": "namoji", "owl": "owl", "alien": "owl",
+	"robot": "robot", "bookworm": "bookworm",
+}
+## 떠 있는 것: 땅에서 얼마나 위에 (화면 px). 위아래로 천천히 흔들린다
+const FIELD_FLOAT := {"namoji": 16.0, "empty_set": 8.0, "venn": 8.0, "virus": 8.0, "photon": 10.0, "exam": 6.0,
+	"infinity": 8.0, "butterfly": 10.0, "flies": 12.0, "core": 4.0}
+static var _field_tex := {}
+
+
+## art/field/<name>.png 를 2배로, 발(0,0)에 아래 가운데를 맞춰 그린다. 그림이 없으면 false.
+static func draw_field_sprite(ci: CanvasItem, name: String, lift := 0.0, alpha := 1.0) -> bool:
+	if not _field_tex.has(name):
+		var path := "res://art/field/%s.png" % name
+		_field_tex[name] = load(path) if ResourceLoader.exists(path) else null
+	var tex: Texture2D = _field_tex[name]
+	if tex == null:
+		return false
+	var sz := tex.get_size() * 2.0
+	# 그림자 (2픽셀 격자). 떠 있으면 조금 작게
+	var hw := roundf(clampf(sz.x * 0.32, 8.0, 26.0) / 2.0) * 2.0
+	if lift > 0.0:
+		hw = maxf(6.0, hw - 4.0)
+	ci.draw_rect(Rect2(-hw, -2, hw * 2.0, 4), Color(Pal.NIGHT_950, 0.28 * alpha))
+	ci.draw_rect(Rect2(-hw + 4, -4, hw * 2.0 - 8, 8), Color(Pal.NIGHT_950, 0.16 * alpha))
+	var x := -roundf(sz.x / 4.0) * 2.0
+	var y := -sz.y + 2.0 - roundf(lift / 2.0) * 2.0
+	ci.draw_texture_rect(tex, Rect2(x, y, sz.x, sz.y), false, Color(1, 1, 1, alpha))
+	return true
+
+
+# ---------------------------------------------------------------- 사람 (주인공 그림을 다시 칠한다)
+## 학생/선생님은 주인공 시트(art/chars/player.png)의 색을 바꿔 쓴다. 같은 모양이라 걷기 그림도 그대로 쓸 수 있다.
+##   hair, skin, coat, shirt, tie, pants, glasses(true 또는 색), cap(색), hoodie, long_hair, no_bag, alpha
+const PERSON_STYLE := {
+	"astro": {"hair": Color8(25, 25, 30), "coat": Color8(30, 42, 92), "pants": Color8(30, 34, 58), "hoodie": true,
+		"glasses": Color8(40, 40, 48), "no_bag": true},
+	"jut": {"hair": Color8(30, 28, 30), "cap": Color8(40, 80, 160), "coat": Color8(40, 80, 160), "pants": Color8(30, 34, 58),
+		"hoodie": true, "glasses": Color8(40, 40, 48), "no_bag": true},
+	"lens": {"hair": Color8(110, 72, 40), "coat": Color8(236, 238, 242), "shirt": Color8(190, 210, 235),
+		"tie": Color8(30, 50, 110), "pants": Color8(90, 94, 104), "glasses": Color8(60, 60, 70), "no_bag": true},
+	"principal": {"hair": Color8(70, 70, 74), "coat": Color8(28, 36, 80), "shirt": Color8(240, 240, 236),
+		"tie": Color8(50, 110, 210), "pants": Color8(28, 36, 80), "glasses": Color8(40, 40, 48), "no_bag": true},
+	"redpen": {"hair": Color8(22, 22, 28), "coat": Color8(70, 72, 80), "shirt": Color8(240, 240, 236),
+		"tie": Color8(40, 40, 60), "pants": Color8(50, 50, 58), "glasses": Color8(200, 40, 50), "no_bag": true},
+	"gil": {"hair": Color8(22, 22, 28), "coat": Color8(70, 72, 80), "shirt": Color8(240, 240, 236),
+		"tie": Color8(40, 40, 60), "pants": Color8(50, 50, 58), "glasses": Color8(200, 40, 50), "no_bag": true},
+	"ghost_senior": {"coat": Color(0.5, 0.55, 0.75), "hair": Color(0.2, 0.2, 0.3), "skin": Color(0.9, 0.92, 1.0), "alpha": 0.6},
+}
+const PERSON_BASE := "res://art/chars/player.png"
+const _CELL_H := 32
+const _HEAD_ROWS := 16     # 칸 안에서 이 줄 위는 머리
+const _LEG_ROW := 25       # 이 줄부터 다리
+static var _person_tex := {}
+
+
+## st 에 맞게 다시 칠한 시트 (한 번 만든 것은 다시 쓴다)
+static func person_tex(st: Dictionary) -> Texture2D:
+	var key := var_to_str(st)
+	if _person_tex.has(key):
+		return _person_tex[key]
+	if not ResourceLoader.exists(PERSON_BASE):
+		_person_tex[key] = null
+		return null
+	var img: Image = (load(PERSON_BASE) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var src := img.duplicate() as Image
+	var hair: Color = st.get("hair", Color8(52, 53, 49))
+	var cap: Color = st.get("cap", Color(0, 0, 0, 0))
+	var skin: Color = st.get("skin", Color8(253, 222, 182))
+	var coat: Color = st.get("coat", Color8(37, 56, 115))
+	var shirt: Color = st.get("shirt", Color8(240, 230, 206))
+	var tie: Color = st.get("tie", Color8(189, 45, 67))
+	var pants: Color = st.get("pants", Color8(106, 92, 80))
+	if st.get("hoodie", false):
+		shirt = coat.lightened(0.12)
+		tie = coat.darkened(0.15)
+	var head := {
+		Color8(52, 53, 49).to_rgba32(): hair, Color8(37, 37, 37).to_rgba32(): hair.darkened(0.3),
+		Color8(59, 57, 54).to_rgba32(): hair.lightened(0.15),
+	}
+	var body := {
+		Color8(253, 222, 182).to_rgba32(): skin, Color8(252, 201, 150).to_rgba32(): skin.darkened(0.08),
+		Color8(37, 56, 115).to_rgba32(): coat, Color8(31, 41, 65).to_rgba32(): coat.darkened(0.35),
+		Color8(240, 230, 206).to_rgba32(): shirt, Color8(189, 45, 67).to_rgba32(): tie,
+		Color8(78, 33, 41).to_rgba32(): tie.darkened(0.45),
+		Color8(106, 92, 80).to_rgba32(): pants, Color8(59, 57, 54).to_rgba32(): pants.darkened(0.35),
+	}
+	if st.get("no_bag", false):
+		body[Color8(166, 186, 120).to_rgba32()] = coat.lightened(0.08)
+		body[Color8(120, 140, 90).to_rgba32()] = coat.darkened(0.15)
+		body[Color8(41, 75, 75).to_rgba32()] = coat.darkened(0.3)
+		body[Color8(106, 92, 80).to_rgba32()] = coat.darkened(0.2)   # 가방 아래쪽
+	var legs := {Color8(106, 92, 80).to_rgba32(): pants, Color8(59, 57, 54).to_rgba32(): pants.darkened(0.35)}
+	var eye := Color8(8, 6, 8).to_rgba32()
+	var skin_keys := [Color8(253, 222, 182).to_rgba32(), Color8(252, 201, 150).to_rgba32()]
+	var glasses = st.get("glasses", false)
+	var w := img.get_width()
+	var h := img.get_height()
+	for y in h:
+		var cy := y % _CELL_H
+		for x in w:
+			var c := src.get_pixel(x, y)
+			if c.a == 0.0:
+				continue
+			var k := c.to_rgba32()
+			var nc = null
+			if cy < _HEAD_ROWS and head.has(k):
+				nc = head[k]
+				if cap.a > 0.0 and cy < 7:
+					nc = cap if k != Color8(37, 37, 37).to_rgba32() else cap.darkened(0.3)
+			elif cy < _LEG_ROW and body.has(k):
+				nc = body[k]
+			elif cy >= _LEG_ROW and legs.has(k):
+				nc = legs[k]
+			if nc != null:
+				img.set_pixel(x, y, nc)
+	# 안경: 눈 바로 옆 살색 칸. 얼굴 가운데 쪽은 밝은 알, 바깥쪽은 테 색
+	if glasses is Color or glasses == true:
+		var lens := Color8(214, 220, 232)
+		var rim: Color = glasses if glasses is Color else lens
+		for y in h:
+			for x in w:
+				if src.get_pixel(x, y).to_rgba32() != eye:
+					continue
+				var mid := (x / 24) * 24 + 12
+				for dx in [-1, 1]:
+					var xx: int = x + dx
+					if xx >= 0 and xx < w and skin_keys.has(src.get_pixel(xx, y).to_rgba32()):
+						var inner: bool = absi(xx - mid) < absi(x - mid)
+						img.set_pixel(xx, y, lens if inner else rim)
+	# 긴 머리: 얼굴 줄 양쪽 끝 바로 안쪽을 머리색으로. 어깨(15줄 아래)에서는 두 칸
+	if st.get("long_hair", false):
+		for cell_y in range(0, h, _CELL_H):
+			for cell_x in range(0, w, 24):
+				for cy in range(8, 21):
+					var y := cell_y + cy
+					var left := -1
+					var right := -1
+					for x in range(cell_x, cell_x + 24):
+						if src.get_pixel(x, y).a > 0.0:
+							if left < 0:
+								left = x
+							right = x
+					if left < 0 or right - left < 6:
+						continue
+					var wide := 2 if cy >= 14 else 1
+					for i in wide:
+						for xx in [left + 1 + i, right - 1 - i]:
+							if src.get_pixel(xx, y).to_rgba32() != eye:
+								img.set_pixel(xx, y, hair.darkened(0.12) if i == 1 else hair)
+	var a: float = st.get("alpha", 1.0)
+	if a < 1.0:
+		for y in h:
+			for x in w:
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0:
+					c.a *= a
+					img.set_pixel(x, y, c)
+	var tex := ImageTexture.create_from_image(img)
+	_person_tex[key] = tex
+	return tex
+
+
+## 서 있는 사람 하나. facing 0 아래 / 1 위 / 2 왼쪽 / 3 오른쪽. 그림이 없으면 false.
+static func draw_person(ci: CanvasItem, facing: int, st: Dictionary) -> bool:
+	var tex := person_tex(st)
+	if tex == null:
+		return false
+	var a: float = st.get("alpha", 1.0)
+	ci.draw_rect(Rect2(-10, -2, 20, 4), Color(Pal.NIGHT_950, 0.28 * a))
+	ci.draw_rect(Rect2(-6, -4, 12, 8), Color(Pal.NIGHT_950, 0.18 * a))
+	var row: int = [0, 4, 2, 2][clampi(facing, 0, 3)]
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if facing == 2 else 1.0, 1.0))
+	ci.draw_texture_rect_region(tex, Rect2(-24, -60, 48, 64), Rect2(0, row * _CELL_H, 24, 32))
+	ci.draw_set_transform(Vector2.ZERO)
+	return true
 
 
 ## 주인공 (교복 입은 학생)
@@ -273,10 +479,34 @@ const JUNKYU_STYLE := {"hair": Color(0.32, 0.22, 0.14), "coat": Color(0.55, 0.57
 	"messy": true, "open_bag": true, "sock": true}
 
 
+## 절규: art/chars/junkyu.png (주인공과 같은 24×32 칸, 화면 2배. tools/player_pixels.py 가 만든다)
+##   facing 0 아래 / 1 위 / 2 왼쪽 / 3 오른쪽. 그림 파일이 없으면 예전의 코드 그림으로.
+const JUNKYU_SHEET := "res://art/chars/junkyu.png"
+const Pal = preload("res://scripts/art/palette.gd")
+static var _junkyu_tex: Texture2D
 static func draw_junkyu(ci: CanvasItem, facing: int, t: float, worried := true) -> void:
-	var st: Dictionary = JUNKYU_STYLE.duplicate()
-	st["sweat"] = worried
-	draw_kid(ci, facing, 0, false, st, t)
+	if not ResourceLoader.exists(JUNKYU_SHEET):
+		var st: Dictionary = JUNKYU_STYLE.duplicate()
+		st["sweat"] = worried
+		draw_kid(ci, facing, 0, false, st, t)
+		return
+	# 지역 변수로만 잡으면 그리기 전에 텍스처가 풀려 하얀 네모로 나온다: 정적 변수에 붙잡아 둔다
+	if _junkyu_tex == null:
+		_junkyu_tex = load(JUNKYU_SHEET)
+	var tex: Texture2D = _junkyu_tex
+	# 그림자 (주인공과 같은 2픽셀 격자)
+	ci.draw_rect(Rect2(-10, -2, 20, 4), Color(Pal.NIGHT_950, 0.28))
+	ci.draw_rect(Rect2(-6, -4, 12, 8), Color(Pal.NIGHT_950, 0.18))
+	var row: int = [0, 4, 2, 2][clampi(facing, 0, 3)]
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0 if facing == 2 else 1.0, 1.0))
+	ci.draw_texture_rect_region(tex, Rect2(-24, -60, 48, 64), Rect2(0, row * 32, 24, 32))
+	ci.draw_set_transform(Vector2.ZERO)
+	# 걱정할 때: 머리 옆에 땀방울 (2픽셀 격자, 1.2초 보이고 0.8초 쉰다)
+	if worried and fmod(t, 2.0) < 1.2:
+		var dy := floorf(fmod(t, 2.0) / 0.4) * 2.0
+		ci.draw_rect(Rect2(14, -52 + dy, 4, 6), Pal.PAPER)
+		ci.draw_rect(Rect2(16, -54 + dy, 2, 2), Pal.PAPER)
+		ci.draw_rect(Rect2(14, -50 + dy, 2, 2), Pal.SKY_100)
 
 
 ## 숲의 돌문. label = 문에 새겨진 기호

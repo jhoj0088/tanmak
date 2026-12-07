@@ -104,11 +104,11 @@ func draw_attack(_b) -> void:
 
 
 func not_yet_text() -> Array:
-	return ["* 살려 주려 했다.", "* 하지만 %s은(는) 아직 물러설 마음이 없다." % name]
+	return ["* 화해하려 했다.", "* 하지만 %s은(는) 아직 물러설 마음이 없다." % name]
 
 
 func spare_text() -> Array:
-	return ["* %s을(를) 살려 주었다." % name]
+	return ["* %s와(과) 화해했다." % name]
 
 
 func kill_text() -> Array:

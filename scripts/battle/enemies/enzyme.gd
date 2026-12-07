@@ -41,7 +41,7 @@ func bubble(_b) -> String:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 효소 가위 - 공격 3 방어 0", "* 생명체의 화학 반응을 돕는 단백질. 딱 맞는 상대(기질)에만 작용한다. 체온에서 가장 기운이 난다."])
+			await b.say(["* 효소 가위 - 공격 3 방어 0", "* 생명체의 화학 반응을 돕는 단백질이다. 딱 맞는 상대(기질)에만 작용한다. 체온에서 가장 기운이 난다."])
 		1:
 			await b.say(["* 무엇을 건네줄까?"])
 			var k: int = await b.choose(["녹말 (아밀레이스에게)", "아무거나 집히는 것", "탄막 조각"])
@@ -58,9 +58,9 @@ func on_act(b, i: int) -> void:
 			warm += 1
 			if warm >= 2:
 				fed = true
-				await b.say(["* 당신은 두 손으로 효소를 감싸 체온(약 37°C)으로 데워 주었다.", "* 효소 가위의 날이 따뜻해졌다. 기운이 난다!"])
+				await b.say(["* 두 손으로 효소를 감싸 체온(약 37°C)으로 데워 주었다.", "* 효소 가위의 날이 따뜻해졌다. 기운이 난다!"])
 			else:
-				await b.say(["* 당신은 효소 가위에 입김을 불어 주었다. 조금 따뜻해졌다. 한 번 더?"])
+				await b.say(["* 효소 가위에 입김을 불어 주었다. 조금 따뜻해졌다. 한 번 더?"])
 	if fed and not spareable:
 		spareable = true
 		Snd.play("correct")

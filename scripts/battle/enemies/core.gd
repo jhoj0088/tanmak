@@ -92,13 +92,13 @@ func on_hurt(_b, _dmg: int) -> void:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 코어 - 공격 5 방어 1", "* 학교의 메인 서버. '아무도 틀리지 않는 학교'를 계산하다가 '틀리는 것을 지우면 된다'는 답을 냈다.",
-				"* 살려 준 이들이 남긴 것을 세 번 보여 주면 계산이 멈춘다."])
+			await b.say(["* 코어 - 공격 5 방어 1", "* 학교의 메인 서버다. '아무도 틀리지 않는 학교'를 계산하다가 '틀리는 것을 지우면 된다'는 답을 냈다.",
+				"* 화해한 이들이 남긴 것을 세 번 보여 주면 계산이 멈춘다."])
 		1:
 			var av := _available()
 			if av.is_empty():
 				if shown == 0:
-					await b.say(["* 보여 줄 것이 없다.", "* (지금까지 살려 준 보스가 남긴 것이 있어야 한다. 싸우는 수밖에 없다.)"])
+					await b.say(["* 보여 줄 것이 없다.", "* (지금까지 화해한 보스가 남긴 것이 있어야 한다. 싸우는 수밖에 없다.)"])
 				else:
 					await b.say(["* 더 보여 줄 것이 없다. (%d / 3)" % shown, "* (세 개가 모자라다. 싸우는 수밖에 없다.)"])
 				return
@@ -106,7 +106,7 @@ func on_act(b, i: int) -> void:
 			used.append(p[0])
 			shown += 1
 			Snd.play("correct")
-			await b.say(["* 당신은 '%s'을(를) 내밀었다." % p[1], "* %s." % p[2], "[ ...분류 실패. 오류인데, 삭제할 이유를 찾지 못함. ] (%d / 3)" % shown])
+			await b.say(["* '%s'을(를) 내밀었다." % p[1], "* %s." % p[2], "[ ...분류 실패. 오류인데, 삭제할 이유를 찾지 못함. ] (%d / 3)" % shown])
 			if shown >= 3:
 				spareable = true
 				await b.say(["* 코어의 고리 하나가 멈췄다!"])
@@ -198,7 +198,7 @@ func update_attack(b, delta: float) -> void:
 
 
 func not_yet_text() -> Array:
-	return ["* 살려 주려 했다.", "[ 자비는 계산에 없는 값입니다. ] (살려 준 이들이 남긴 것을 세 번 보여 주자)"]
+	return ["* 화해하려 했다.", "[ 화해는 계산에 없는 값입니다. ] (화해한 이들이 남긴 것을 세 번 보여 주자)"]
 
 
 func kill_text() -> Array:

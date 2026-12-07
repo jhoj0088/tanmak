@@ -89,7 +89,7 @@ func bubble(b) -> String:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* %s - 공격 4 방어 0" % name, "* 코어가 출제한 '완벽한' 시험. 지금까지 지나온 과목의 탄막이 섞여 나온다.", "* 두 문제를 맞히고 '자비'로 제출하면 통과."])
+			await b.say(["* %s - 공격 4 방어 0" % name, "* 코어가 출제한 '완벽한' 시험이다. 지금까지 지나온 과목의 탄막이 섞여 나온다.", "* 두 문제를 맞히고 '자비'로 제출하면 통과."])
 		1:
 			if solved >= quiz.size():
 				await b.say(["* 문제를 다 풀었다. '화해'를 골라 제출하자."])
@@ -99,7 +99,7 @@ func on_act(b, i: int) -> void:
 			if solved >= quiz.size():
 				await b.say(["* 다 풀었는데 굳이 찍을 필요는 없다."])
 				return
-			await b.say(["* 당신은 연필을 굴렸다. 데구루루..."])
+			await b.say(["* 연필을 굴렸다. 데구루루..."])
 			if randf() < 0.34:
 				solved += 1
 				Snd.play("correct")

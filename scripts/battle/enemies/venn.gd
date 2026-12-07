@@ -32,7 +32,7 @@ func intro() -> String:
 func flavor(_b) -> String:
 	if impressed:
 		impressed = false
-		return "* 아슬아슬하게 스치는 당신을 보고 쌍둥이가 감탄했다! (화해할 수 있다)"
+		return "* 아슬아슬하게 스치는 나를 보고 쌍둥이가 감탄했다! (화해할 수 있다)"
 	if spareable:
 		return "* 쌍둥이는 교집합을 사이좋게 나눠 쓰고 있다."
 	return ["* A가 B를 밀고, B가 A를 민다.", "* 교집합에서 불꽃이 튄다.", "* 쌍둥이가 서로 '네가 여집합으로 가!'라고 외친다."][randi() % 3]
@@ -53,14 +53,14 @@ func on_act(b, i: int) -> void:
 		1:
 			common += 1
 			if common == 1:
-				await b.say(["* 당신은 둘 다 '동그랗다'는 공통점을 찾아 주었다.", "* 쌍둥이가 조금 누그러졌다. 한 번만 더 하면...?"])
+				await b.say(["* 둘 다 '동그랗다'는 공통점을 찾아 주었다.", "* 쌍둥이가 조금 누그러졌다. 한 번만 더 하면...?"])
 			else:
 				spareable = true
 				Snd.play("correct")
-				await b.say(["* 당신은 '겹친 부분은 둘 모두에 속한다'고 말해 주었다.", "* 쌍둥이는 교집합을 사이좋게 나눠 갖기로 했다!"])
+				await b.say(["* '겹친 부분은 둘 모두에 속한다'고 말해 주었다.", "* 쌍둥이는 교집합을 사이좋게 나눠 갖기로 했다!"])
 		2:
 			angry = true
-			await b.say(["* 당신은 둘을 떼어 놓으려 했다.", "* 서로소가 되는 건 싫다며 둘 다 화를 냈다! (다음 공격이 거세진다)"])
+			await b.say(["* 둘을 떼어 놓으려 했다.", "* 서로소가 되는 건 싫다며 둘 다 화를 냈다! (다음 공격이 거세진다)"])
 
 
 func on_graze(_b) -> void:

@@ -24,7 +24,7 @@ func intro() -> String:
 func flavor(_b) -> String:
 	if spareable:
 		return "* 반례는 할 일을 다 했다는 표정이다."
-	return ["* 반례가 고개를 꼿꼿이 들고 있다.", "* 반례가 깃털을 고르며 당신의 실수를 곱씹는다.", "* '하나면 충분하지.' 반례가 중얼거렸다."][randi() % 3]
+	return ["* 반례가 고개를 꼿꼿이 들고 있다.", "* 반례가 깃털을 고르며 내 실수를 곱씹는다.", "* '하나면 충분하지.' 반례가 중얼거렸다."][randi() % 3]
 
 
 func bubble(_b) -> String:
@@ -42,10 +42,10 @@ func on_act(b, i: int) -> void:
 		1:
 			spareable = true
 			Snd.play("correct")
-			await b.say(["* 당신은 '내가 틀렸어'라고 인정했다.", "* 반례는 고개를 끄덕였다. 틀린 걸 아는 것이 증명의 시작이다."])
+			await b.say(["* '내가 틀렸어'라고 인정했다.", "* 반례는 고개를 끄덕였다. 틀린 걸 아는 것이 증명의 시작이다."])
 		2:
 			angry = true
-			await b.say(["* 당신은 '그래도 백조는 전부 희다'고 우겼다.", "* 반례가 깃털을 곤두세웠다! (다음 공격이 거세진다)"])
+			await b.say(["* '그래도 백조는 전부 희다'고 우겼다.", "* 반례가 깃털을 곤두세웠다! (다음 공격이 거세진다)"])
 
 
 func begin_attack(b) -> void:

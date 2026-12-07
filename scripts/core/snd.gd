@@ -30,8 +30,43 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -8.0
 	add_child(_music)
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS_PATH) == OK:
+		music_vol = clampi(int(cf.get_value("sound", "music", 10)), 0, 10)
+		sfx_vol = clampi(int(cf.get_value("sound", "sfx", 10)), 0, 10)
+		master_vol = clampi(int(cf.get_value("sound", "master", 10)), 0, 10)
+	_apply_volume()
+
+
+## 음량 0~10 (메뉴의 설정 칸). 바꾸면 바로 적용하고 user://settings.cfg 에 남긴다.
+## master 는 전체(Master 버스), music / sfx 는 그 안에서 따로.
+const SETTINGS_PATH := "user://settings.cfg"
+var master_vol := 10
+var music_vol := 10
+var sfx_vol := 10
+
+
+func set_volume(music: int, sfx: int, master := -1) -> void:
+	music_vol = clampi(music, 0, 10)
+	sfx_vol = clampi(sfx, 0, 10)
+	if master >= 0:
+		master_vol = clampi(master, 0, 10)
+	_apply_volume()
+	var cf := ConfigFile.new()
+	cf.load(SETTINGS_PATH)
+	cf.set_value("sound", "master", master_vol)
+	cf.set_value("sound", "music", music_vol)
+	cf.set_value("sound", "sfx", sfx_vol)
+	cf.save(SETTINGS_PATH)
+
+
+func _apply_volume() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(master_vol / 10.0) if master_vol > 0 else -80.0)
+	AudioServer.set_bus_mute(0, master_vol == 0)
+	_music.volume_db = -8.0 + linear_to_db(music_vol / 10.0) if music_vol > 0 else -80.0
+	for p in _players:
+		p.volume_db = linear_to_db(sfx_vol / 10.0) if sfx_vol > 0 else -80.0
 
 
 func play(n: String) -> void:

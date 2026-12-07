@@ -9,10 +9,11 @@ extends Node2D
 ##
 ## 지도 그림은 학교 시설안내도(1~5층)를 2배 픽셀로 옮긴 PNG 다:
 ##   art/map/floor_1f.png ~ floor_5f.png   큰 지도 (280×176 → 화면 560×352)
-##   art/map/mini_1f.png  ~ mini_5f.png    작은 지도 (59×31 → 화면 118×62)
+##   art/map/mini_1f.png  ~ mini_5f.png    작은 지도 (60×38 → 화면 120×76, 큰 지도와 같은 비율)
 ##   tools/make_map.py 가 old/docs/reference/classrooms-N.jpg 에서 만든다. Aseprite 로 직접 고쳐도 된다.
 ## 게임 속 복도는 실제 건물을 단순하게 편 모양이라, 걷는 위치(칸 좌표)를 지도 그림 위의 자리로
-## 옮겨 주는 표(WINGS, ATRIUM)가 필요하다. 지도 그림을 크게 바꾸면 이 표의 그림 좌표도 맞춰 고친다.
+## 옮겨 주는 표(WINGS, ATRIUM)가 필요하다. 표의 그림 좌표는 REF_CROP 으로 자른 그림 기준이고,
+## make_map.py 가 자르는 네모를 바꿔도 data/map_art.gd 의 crop 으로 알아서 옮겨 쓴다 (_ref).
 const P = preload("res://scripts/art/palette.gd")
 const UI = preload("res://scripts/ui/ui_kit.gd")
 const Section = preload("res://data/section.gd")
@@ -27,14 +28,27 @@ var open_frame := -1
 var shut_frame := -1
 var _doors := {}          # 복도 방 id -> 문 목록 (처음 볼 때 한 번 만든다)
 var _tex := {}            # 그림 경로 -> Texture2D (없으면 null)
+var _img := {}            # 작은 지도 경로 -> Image (위치 점을 건물 칸에 붙일 때 쓴다)
 
-const PANEL := Rect2(506, 8, 126, 98)
-const MAP_AREA := Rect2(510, 24, 118, 62)   # 작은 지도 그림 자리 (패널 안)
+const PANEL := Rect2(482, 8, 150, 118)
+const MAP_AREA := Rect2(497, 24, 120, 76)   # 작은 지도 그림 자리 (패널 안)
+const MINI_ART := Vector2(60, 38)           # 작은 지도 그림의 크기 (그림 픽셀)
 const BIG_PANEL := Rect2(16, 16, 608, 448)
 const BIG_AREA := Rect2(40, 58, 560, 352)   # 큰 지도 그림 자리
 const ART_SIZE := Vector2(280, 176)         # 큰 지도 그림의 크기 (그림 픽셀)
 ## 큰 지도의 구역 이름 [글자, 그림 x, 그림 y] (교실 번호와 겹치지 않는 빈자리)
 const BIG_LABELS := [["S동", 222, 160], ["A동", 222, 52], ["수학", 58, 112], ["중앙 홀", 205, 82]]
+## 서쪽 끝 구역 이름: 수학과 강의실은 5층에만 있다 (S512~S517). 1층은 입학관리부(학생 출입 금지), 2~4층은 그냥 S동 서쪽 교실
+func _big_labels(floor_id: String) -> Array:
+	var out: Array = []
+	for lb in BIG_LABELS:
+		if lb[0] == "수학" and floor_id == "1F":
+			out.append(["입학관리부", lb[1], lb[2]])      # 1층 서쪽 끝: 학생 출입 금지
+		elif lb[0] == "수학" and floor_id != "5F":
+			out.append(["S동 서쪽", lb[1], lb[2]])
+		else:
+			out.append(lb)
+	return out
 ## 게임 복도(칸 좌표)의 세 갈래 → 지도 그림(그림 픽셀) 위의 복도. [칸 시작, 칸 끝, 그림 시작, 그림 끝]
 const WINGS := [
 	[Vector2(26, 47.5), Vector2(74, 47.5), Vector2(86, 134), Vector2(163, 134)],     # S동 복도
@@ -44,6 +58,8 @@ const WINGS := [
 ## 중앙 홀: 칸 좌표의 네모 → 그림의 네모
 const ATRIUM_TILE := Rect2(74, 29, 30, 19)
 const ATRIUM_ART := Rect2(163, 92, 37, 44)
+## 위 표(WINGS, ATRIUM_ART, BIG_LABELS)의 그림 좌표를 잰 때의 5층 자르기 네모 [x, y, w, h] (원본 안내도 픽셀)
+const REF_CROP := [-65.8636, 163.0, 852.7273, 536.0]
 
 
 func _process(delta: float) -> void:
@@ -106,11 +122,18 @@ func _floor_index(fl_id: String) -> int:
 	return 4
 
 
+## REF_CROP 기준 그림 좌표 -> 지금 지도 그림(data/map_art.gd 의 5층 crop) 의 그림 좌표
+func _ref(v: Vector2) -> Vector2:
+	var cur: Array = MapArt.FLOORS.get("5F", {}).get("crop", REF_CROP)
+	var src := Vector2(REF_CROP[0], REF_CROP[1]) + v * (REF_CROP[2] / ART_SIZE.x)
+	return (src - Vector2(cur[0], cur[1])) * (ART_SIZE.x / cur[2])
+
+
 ## 복도 맵의 칸 좌표 -> 지도 그림 위의 자리 (그림 픽셀)
 func _to_art(tile: Vector2) -> Vector2:
 	if ATRIUM_TILE.has_point(tile):
 		var uv := (tile - ATRIUM_TILE.position) / ATRIUM_TILE.size
-		return ATRIUM_ART.position + uv * ATRIUM_ART.size
+		return _ref(ATRIUM_ART.position + uv * ATRIUM_ART.size)
 	var best := Vector2.ZERO
 	var best_d := INF
 	for w in WINGS:
@@ -120,17 +143,17 @@ func _to_art(tile: Vector2) -> Vector2:
 		var off := tile - (a + ab * u)                 # 복도 가운데 선에서 벗어난 만큼 (칸)
 		if off.length() < best_d:
 			best_d = off.length()
-			var a2: Vector2 = w[2]
-			var ab2: Vector2 = w[3] - a2
+			var a2: Vector2 = _ref(w[2])
+			var ab2: Vector2 = _ref(w[3]) - a2
 			var k := ab2.length() / ab.length()          # 그림 픽셀 / 칸
 			var side := off.dot(ab.orthogonal().normalized())
 			best = a2 + ab2 * u + ab2.orthogonal().normalized() * clampf(side * k, -6.0, 6.0)
 	return best
 
 
-## 지도 그림의 화면 자리 (왼쪽 위)와 그림 1픽셀의 화면 크기
-func _art_scale(area: Rect2) -> float:
-	return 2.0 if area == BIG_AREA else 2.0 * 59.0 / 280.0
+## 큰 지도 그림 1픽셀이 화면에서 차지하는 크기 (작은 지도는 가로·세로를 따로 줄인 비율)
+func _art_scale(area: Rect2) -> Vector2:
+	return Vector2(2.0, 2.0) if area == BIG_AREA else 2.0 * MINI_ART / ART_SIZE
 
 
 ## 그림 픽셀 좌표 -> 화면 좌표
@@ -158,7 +181,7 @@ func _dot_tile(fl_id: String, tile: Vector2) -> Vector2:
 
 
 func _draw() -> void:
-	if not _visible_now():
+	if not _visible_now() or (main.menu.open and not big):     # C 메뉴 띠 뒤로 비치지 않게
 		return
 	var sp: Vector2 = main.world.player.get_global_transform_with_canvas().origin if main.world.player else Vector2.ZERO
 	var f: Font = Game.font
@@ -182,19 +205,21 @@ func _draw() -> void:
 	# 층 표시 (1F~5F 다섯 칸, 지금 층이 노랗게)
 	for i in Section.FLOORS.size():
 		var id: String = Section.FLOORS[i]["id"]
-		var r := Rect2(PANEL.position.x + 6 + i * 14, PANEL.position.y + 4, 14, 14)
+		var r := Rect2(PANEL.position.x + 18 + i * 14, PANEL.position.y + 4, 14, 14)
 		_floor_cell(r, id[0], id == fl_id, th)
-	# 옥상 · 기숙사 · 바깥 표시
+	# 옥상 · 기숙사 · 바깥: 그곳에 있을 때만 층 칸 옆에 이름을 통째로 (예전 '옥기바' 한 글자 칸 대신)
 	var extra := {"R": "옥상", "DORM": "기숙사", "OUT": "바깥"}
-	var ex_x := PANEL.position.x + 82
-	for k in ["R", "DORM", "OUT"]:
-		_floor_cell(Rect2(ex_x, PANEL.position.y + 4, 14, 14), extra[k].substr(0, 1), fl_id == k, th)
-		ex_x += 14
+	if extra.has(fl_id):
+		var word: String = extra[fl_id]
+		var ww := ceilf(f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS).x / 2.0) * 2.0 + 8.0
+		var er := Rect2(PANEL.position.x + 92, PANEL.position.y + 4, ww, 14)
+		draw_rect(er, th["accent"])
+		draw_string(f, er.position + Vector2(4, 12), word, HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, th["on_accent"])
 	draw_rect(Rect2(PANEL.position.x + 6, PANEL.position.y + 20, PANEL.size.x - 12, 2), th["line"])
 	# 현재 위치 점
 	var dt := _dot_tile(fl_id, tile)
 	if dt.x >= 0:
-		_draw_dot(_to_mini(dt), 4.0)
+		_draw_dot(_snap_to_plan(Section.FLOORS[_floor_index(fl_id)]["id"], _to_mini(dt)), 4.0)
 	draw_rect(Rect2(PANEL.position.x + 6, PANEL.end.y - 20, PANEL.size.x - 12, 2), th["line"])
 	draw_string(f, Vector2(PANEL.position.x + 8, PANEL.end.y - 5), _where_text(fl_id, tile, wd.get("hall", false)), HORIZONTAL_ALIGNMENT_LEFT, PANEL.size.x - 14, Game.FS, th["ink"])
 
@@ -214,6 +239,32 @@ func _draw_dot(p: Vector2, r: float) -> void:
 	draw_rect(Rect2(q - Vector2(k, k), Vector2(k, k) * 2.0), P.NIGHT_950)
 	draw_rect(Rect2(q - Vector2(k - 2, k - 2), Vector2(k - 2, k - 2) * 2.0), P.UI_SIGNAL)
 	draw_rect(Rect2(q - Vector2(k - 2, k - 2), Vector2(2, 2)), Color(P.PAPER, 0.8))
+
+
+## 작은 지도에서 점이 건물 밖(투명한 칸)에 떨어지면 가장 가까운 건물 칸으로 옮긴다.
+## (게임 복도는 실제 건물을 단순하게 편 모양이라, 작은 지도에서는 점이 가장자리 밖으로 한두 칸 나갈 수 있다)
+func _snap_to_plan(floor_id: String, p: Vector2) -> Vector2:
+	var path: String = MapArt.FLOORS.get(floor_id, {}).get("mini", "")
+	if not _img.has(path):
+		var tex: Texture2D = load(path) if path != "" and ResourceLoader.exists(path) else null
+		_img[path] = tex.get_image() if tex != null else null
+	var img: Image = _img[path]
+	if img == null:
+		return p
+	var c := Vector2i(((p - MAP_AREA.position) / 2.0).floor())
+	var best := c
+	var bd := 99
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var q := c + Vector2i(dx, dy)
+			if q.x < 0 or q.y < 0 or q.x >= img.get_width() or q.y >= img.get_height():
+				continue
+			if img.get_pixelv(q).a > 0.5 and absi(dx) + absi(dy) < bd:
+				bd = absi(dx) + absi(dy)
+				best = q
+	if bd == 0 or bd == 99:
+		return p
+	return MAP_AREA.position + Vector2(best) * 2.0 + Vector2(1, 1)
 
 
 ## 그 층의 지도 그림을 그린다. 평면이 없는 곳(옥상 등)에서는 흐리게.
@@ -262,7 +313,8 @@ func _draw_big(fl_id: String, tile: Vector2, hall: bool) -> void:
 			draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), th["panel"])
 			draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), col)
 		else:
-			draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), th["panel"] if _locked(d["info"]) else th["ink"])
+			# 잠긴 문은 어두운 칸 대신 흐린 선색 (검은 점이 지도에 구멍처럼 보이지 않게)
+			draw_rect(Rect2(p - Vector2(2, 2), Vector2(4, 4)), th["edge"] if _locked(d["info"]) else th["ink"])
 		# 방이 색으로 보이므로 번호는 들어갈 수 있는 곳과 계단에만 단다 (잠긴 곳까지 달면 글자가 지도를 덮는다)
 		if not d.has("rect") or (_locked(d["info"]) and not d["stairs"]):
 			continue
@@ -278,8 +330,8 @@ func _draw_big(fl_id: String, tile: Vector2, hall: bool) -> void:
 		draw_rect(back, th["panel"])
 		draw_string(f, r.position + Vector2(0, 11), d["short"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	# 구역 이름
-	for lb in BIG_LABELS:
-		var r2 := _label_rect(lb[0], _art_to_screen(Vector2(lb[1], lb[2]), BIG_AREA), Vector2.ZERO)
+	for lb in _big_labels(vid):
+		var r2 := _label_rect(lb[0], _art_to_screen(_ref(Vector2(lb[1], lb[2])), BIG_AREA), Vector2.ZERO)
 		draw_string(f, r2.position + Vector2(0, 11), lb[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, th["accent_text"])
 
 	# 지금 위치
@@ -384,8 +436,8 @@ func _hall_doors(hall_id: String) -> Array:
 ## 이미 놓은 글자(구역 이름 포함)와 겹치면 같은 방향으로 한 줄씩 더 민다.
 func _layout_labels(doors: Array) -> void:
 	var placed: Array = []
-	for lb in BIG_LABELS:
-		placed.append(_label_rect(lb[0], _art_to_screen(Vector2(lb[1], lb[2]), BIG_AREA), Vector2.ZERO))
+	for lb in _big_labels(Section.FLOORS[view]["id"]):
+		placed.append(_label_rect(lb[0], _art_to_screen(_ref(Vector2(lb[1], lb[2])), BIG_AREA), Vector2.ZERO))
 	for d in doors:
 		d.erase("rect")
 		if not d["show"] or (_locked(d["info"]) and not d["stairs"]):
@@ -455,5 +507,5 @@ func _where_text(fl_id: String, tile: Vector2, hall: bool) -> String:
 	elif tile.y < 45:
 		part = "A동"
 	elif tile.x < 27 and tile.y > 48:
-		part = "수학 구역"
+		part = "수학 구역" if fl_id == "5F" else ("입학관리부 앞" if fl_id == "1F" else "S동 서쪽")
 	return "%s %s%s" % [fl_id, part, "" if hall else " (안)"]

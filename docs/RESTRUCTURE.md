@@ -436,7 +436,7 @@ art/chars/
 
 | id | 이름 | 대표색 | 실루엣 특징 | A 상반신 | 표정 | C 전장 | D 필드 |
 |---|---|---|---|---|---|---|---|
-| player | 주인공 | 교복 남색 + `SIGNAL` 넥타이 | 단발 | 다시 그림 | — | 하트 | — |
+| player | 주인공 | 교복 남색 + `SIGNAL` 넥타이 | 짧은 머리 (남학생) | 다시 그림 | — | 하트 | — |
 | namoji | 나머지 | — | — | — | — | — | — |
 | bjkim | BJ KIM | 연두 피부 + `PILLAR` 넥타이 | 더듬이 | 다시 그림 | — | 있음(크기 확인) | C 공유 |
 | … | 보스 6명, 절규 등 | | | | | | |
@@ -531,6 +531,17 @@ art/chars/
 | 옥상 | 사진대로: 둥근 철판 지붕의 관측실, 흰 받침의 큰 검정 반사망원경(M), 검정 기둥 위 빨간 굴절망원경(V), 모니터 카트(K), 원목 장(k), 흰 냉장고(N), 실외기(o, 전엔 주황 동그라미였다). 옥상(`floor: roof`)에서만 이 글자들이 이렇게 그려진다 | `tiles.gd` `roof_prop`, `data/rooms_ch5.gd` |
 | 실 번호판 | 문 위 이름표를 사진의 남색 판 + 흰 글씨로 | `overworld.gd` `_draw_labels` |
 | 개발용 인자 | `-- room=f5_hall@74,44` 처럼 칸 좌표에 바로 세울 수 있다 | `scripts/core/main.gd` |
+
+**2026-12-07, Alpha-TIK 최신본 위에: 1층 입학관리부 · 3층 도서관 · 대사집** (`main`, `Hojun's-branch`)
+
+| 항목 | 내용 | 파일 |
+|---|---|---|
+| 합친 기준 | `Alpha-TIK` 75bcaae (12-07, Hoyeon's-branch v0.1.0 · main · Eunsu 그림 포함). 그 위에 아래를 더했다 | |
+| 1층 S동 서쪽 끝 | 수학 구역 사선 복도가 없다. 그 자리는 입학관리부(학생 출입 금지): 복도 끝 위쪽 벽에 잠긴 문 | `tools/world.py` (`ADMIT`, `M_ZONE`), `render_halls.py` |
+| 3층 A동 끝 | 도서관. A동 사선 복도가 38열에서 끝나고 39~40열 위쪽 벽에 도서관 문(2칸). 방 이름 'A동 3층 도서관'. S303 은 번호만 있는 잠긴 문 (사진 받으면 채울 자리). 2층은 지금처럼 A동 끝까지 걸어 다닌다 | `tools/world.py` (`A-LIB`, `A_LIB_X`), `render_halls.py` `wing_geom` |
+| 옥상 | 지난번 옥상 물건(망원경 2대, 카트, 장, 냉장고)을 `world.py` 에도 옮겨 적었다. 이제 world.py 를 다시 돌려도 남는다 | `tools/world.py` `build_roof` |
+| 대사집 | 게임 대사 3,079줄을 칸마다 바로 고치는 편집 페이지(claude.ai 대사집). 고친 줄은 페이지 저장소에 쌓이고, `python tools/dialogue_sync.py apply edits.json` 이 원본 .gd 에 넣는다. 맵 문구는 world.py · rooms_base.json 원본까지 같이 고치고, 원본에서 못 찾은 글은 `tools/text_overrides.json` 에 적어 world.py 가 마지막에 바꿔 쓴다 | `tools/dialogue_sync.py`, `docs/dialogue_lines.json` |
+| 확인 | check_text 문제 0, audit_data 문제 0, audit_npcs 60명 중 1건(GIL·GIL 친구가 같은 칸에 번갈아 서는 알려진 경우) | |
 
 ## 권하는 작업 순서
 

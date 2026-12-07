@@ -27,7 +27,7 @@ func intro() -> String:
 func flavor(_b) -> String:
 	if spareable:
 		return "* 초파리들이 바나나 향에 취해 얌전해졌다. (화해할 수 있다)"
-	return ["* 초파리들이 8자를 그리며 난다.", "* 한 마리가 당신의 귓가에서 유전 법칙을 속삭였다.", "* 실험실 어딘가에서 플라스크가 달그락거린다."][randi() % 3]
+	return ["* 초파리들이 8자를 그리며 난다.", "* 한 마리가 내 귓가에서 유전 법칙을 속삭였다.", "* 실험실 어딘가에서 플라스크가 달그락거린다."][randi() % 3]
 
 
 func bubble(_b) -> String:
@@ -41,18 +41,18 @@ func bubble(_b) -> String:
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 초파리 떼 - 공격 3 방어 0", "* 학명 Drosophila. 유전학 실험의 단골. 과일 냄새에 사족을 못 쓴다."])
+			await b.say(["* 초파리 떼 - 공격 3 방어 0", "* 학명은 Drosophila이고, 유전학 실험의 단골이다. 과일 냄새에 사족을 못 쓴다."])
 		1:
 			lured += 1
 			if lured == 1:
-				await b.say(["* 당신은 바나나 향 지우개를 꺼내 흔들었다.", "* 초파리 절반이 지우개 쪽으로 몰려갔다. 한 번 더 하면...?"])
+				await b.say(["* 바나나 향 지우개를 꺼내 흔들었다.", "* 초파리 절반이 지우개 쪽으로 몰려갔다. 한 번 더 하면...?"])
 			else:
 				spareable = true
 				Snd.play("correct")
-				await b.say(["* 당신은 지우개를 실험대 위에 올려 두었다.", "* 초파리들이 전부 그쪽에 내려앉았다!"])
+				await b.say(["* 지우개를 실험대 위에 올려 두었다.", "* 초파리들이 전부 그쪽에 내려앉았다!"])
 		2:
 			angry = true
-			await b.say(["* 당신은 손을 마구 휘저었다.", "* 한 마리도 맞지 않았다. 떼가 더 흥분했다! (다음 공격이 거세진다)"])
+			await b.say(["* 손을 마구 휘저었다.", "* 한 마리도 맞지 않았다. 떼가 더 흥분했다! (다음 공격이 거세진다)"])
 
 
 func begin_attack(b) -> void:

@@ -104,7 +104,7 @@ const ROOMS := {
 			"##############1###############",
 		],
 		"music": "school_night",
-		"name": "S동 3층 S303 도서관",
+		"name": "A동 3층 도서관",
 		"signs": {
 			"k": [
 				"* 책이 빽빽하다. '완벽한 공부법', '완벽한 수면', '완벽하게 포기하는 법'...",
@@ -127,7 +127,7 @@ const ROOMS := {
 		"theme": "school",
 		"where": {
 			"floor": "3F",
-			"pos": [65, 49],
+			"pos": [39, 6],
 		},
 		"bg": "res://assets/rooms/s3_library.png",
 		"bg_oy": 64,

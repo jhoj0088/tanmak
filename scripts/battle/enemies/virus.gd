@@ -52,12 +52,12 @@ func on_act(b, i: int) -> void:
 			if washed >= 2:
 				spareable = true
 				Snd.play("correct")
-				await b.say(["* 당신은 30초 동안 손가락 사이까지 꼼꼼히 씻었다.", "* 바이러스가 붙을 곳을 잃었다!"])
+				await b.say(["* 30초 동안 손가락 사이까지 꼼꼼히 씻었다.", "* 바이러스가 붙을 곳을 잃었다!"])
 			else:
-				await b.say(["* 당신은 비누로 손을 씻었다.", "* 불어났던 바이러스가 하나로 줄었다. 한 번 더 씻으면...?"])
+				await b.say(["* 비누로 손을 씻었다.", "* 불어났던 바이러스가 하나로 줄었다. 한 번 더 씻으면...?"])
 		2:
 			masked = true
-			await b.say(["* 당신은 마스크를 썼다.", "* 이번 턴은 바이러스의 탄이 느려진다."])
+			await b.say(["* 마스크를 썼다.", "* 이번 턴은 바이러스의 탄이 느려진다."])
 
 
 func begin_attack(b) -> void:

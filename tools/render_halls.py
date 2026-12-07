@@ -916,7 +916,8 @@ def wing_geom(hl, kind):
     if kind == "A":
         cy = lambda xp: (4 + (xp / T - 0.5 - 33) * 26 / 42 + 0.5) * T
         row = lambda x: 4 + round((x - 33) * 26 / 42)
-        return (31, 73), cy, row
+        # 3층은 A동 서쪽 끝이 도서관이라 복도가 도서관 입구(39열)에서 끝난다 (tools/world.py 의 A_LIB_X)
+        return (38 if hl.n == 3 else 31, 73), cy, row
     cy = lambda xp: (47 + (26 - (xp / T - 0.5)) * 15 / 20 + 0.5) * T
     row = lambda x: 47 + round((26 - x) * 15 / 20)
     return (4, 24), cy, row
@@ -1178,7 +1179,8 @@ def render(hid, info, plan):
                 p.rect(X + 7, Y - up, 1, T + up, C["edged"])
     reflections(p, hl, faces)
     smooth_wing(p, hl, "A")
-    smooth_wing(p, hl, "M")
+    if hl.n != 1:      # 1층의 그 자리는 입학관리부 (학생 출입 금지): 복도가 없다
+        smooth_wing(p, hl, "M")
     # 바닥 위 물건 (위 줄부터)
     kbin = 0
     seen_piano = False

@@ -140,20 +140,23 @@ static func arrow_right(ci: CanvasItem, pos: Vector2, col: Color) -> void:
 		ci.draw_rect(Rect2(pos.x + i * 2, pos.y - 8 + i * 2, 2, 16 - i * 4), col)
 
 
-## 칸으로 나뉜 막대 (HP, EXP). frac = 0~1.
+## 입체 띠 막대 (HP, EXP, 음량). frac = 0~1.
+##   테두리 없이 빈 칸은 같은 색을 어둡게, 아래에 그림자 한 줄.
+##   cells 가 있으면 자 눈금: 위에서 내려오는 짧은 검은 눈금, 5칸마다 긴 눈금.
 static func bar(ci: CanvasItem, rect: Rect2, frac: float, col: Color, th: Dictionary, cells := 0) -> void:
 	var r := snap(rect)
-	ci.draw_rect(r, th["ink"])
-	var inner := r.grow(-2)
-	ci.draw_rect(inner, th["line"])
-	var w := roundf(inner.size.x * clampf(frac, 0.0, 1.0) / 2.0) * 2.0
+	ci.draw_rect(Rect2(r.position.x, r.end.y, r.size.x, 2), col.darkened(0.82))     # 그림자
+	ci.draw_rect(r, col.darkened(0.65))                                             # 빈 칸
+	var w := roundf(r.size.x * clampf(frac, 0.0, 1.0) / 2.0) * 2.0
 	if w > 0.0:
-		ci.draw_rect(Rect2(inner.position, Vector2(w, inner.size.y)), col)
-		ci.draw_rect(Rect2(inner.position, Vector2(w, 2)), col.lightened(0.35))
+		ci.draw_rect(Rect2(r.position, Vector2(w, r.size.y)), col)
+		ci.draw_rect(Rect2(r.position.x, r.end.y - 2, w, 2), col.darkened(0.25))    # 아래 면
 	if cells > 1:
+		var short := maxf(2.0, roundf(r.size.y * 0.35 / 2.0) * 2.0)
+		var long := maxf(4.0, roundf(r.size.y * 0.7 / 2.0) * 2.0)
 		for i in range(1, cells):
-			var x := inner.position.x + roundf(inner.size.x * i / cells / 2.0) * 2.0
-			ci.draw_rect(Rect2(x - 1, inner.position.y, 2, inner.size.y), th["ink"])
+			var x := r.position.x + roundf(r.size.x * i / cells / 2.0) * 2.0
+			ci.draw_rect(Rect2(x, r.position.y, 2, long if i % 5 == 0 else short), th["shadow"])
 
 
 ## 픽셀 동그라미: 가운데 center, 반지름 r 인 원을 px 크기 칸으로 찍는다 (draw_circle 대신).

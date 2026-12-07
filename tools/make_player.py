@@ -1,4 +1,7 @@
-"""주인공 스프라이트 시트 만들기: 큰 시안 그림(자홍 배경, 6열×4행) → 게임용 2배 픽셀 시트.
+"""[더 쓰지 않음] 지금 art/chars/player.png 는 tools/player_pixels.py 가 만든다.
+이 도구를 돌리면 그 그림을 덮어쓰니 돌리지 말 것.
+
+주인공 스프라이트 시트 만들기: 큰 시안 그림(자홍 배경, 6열×4행) → 게임용 2배 픽셀 시트.
 
   python tools/make_player.py [--preview 경로.png]
 

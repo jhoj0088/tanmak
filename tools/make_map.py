@@ -37,7 +37,7 @@ COLORS = {
     LINE: "06080e",    # NIGHT_950 방 사이 경계선
 }
 BIG_W, BIG_H = 280, 176      # 큰 지도 (화면에서는 2배: 560×352)
-MINI_W, MINI_H = 59, 31      # 작은 지도 (화면에서는 2배: 118×62)
+MINI_W, MINI_H = 60, 38      # 작은 지도 (화면에서는 2배: 120×76). 큰 지도와 가로세로 비율이 같아야 위치 점이 맞는다
 
 
 def rgb(hexs):
@@ -114,8 +114,9 @@ def clean(cls, dark, green):
     return out
 
 
-def shrink(cls, box, w, h, lines=True):
-    """box(x0, y0, x1, y1) 를 w×h 칸으로 줄인다. 한 칸 안에서 가장 많은 종류가 그 칸의 색."""
+def shrink(cls, box, w, h, lines=True, hall_first=False):
+    """box(x0, y0, x1, y1) 를 w×h 칸으로 줄인다. 한 칸 안에서 가장 많은 종류가 그 칸의 색.
+    hall_first: 작은 지도에서 가는 복도가 교실 색에 묻혀 끊기지 않게, 복도가 1/5 만 걸쳐도 복도로 칠한다."""
     x0, y0, x1, y1 = box
     out = np.zeros((h, w), np.uint8)
     xs = np.linspace(x0, x1, w + 1)
@@ -134,6 +135,9 @@ def shrink(cls, box, w, h, lines=True):
                 continue
             if lines and cnt[LINE] >= max(2, n * 0.2):
                 out[j, i] = LINE
+                continue
+            if hall_first and cnt[HALL] >= n * 0.2:
+                out[j, i] = HALL
                 continue
             cnt[NONE] = 0
             cnt[LINE] = 0
@@ -163,6 +167,235 @@ def thin(grid):
     return g
 
 
+def extend_wing(out):
+    """사진 아래 끝에 잘린 서쪽 수학 구역(S515·S517) 끝을 이어 그린다.
+    사진 맨 아랫줄에 걸친 건물을 비스듬한 날개 방향으로 늘리고, 날개와 직각인 끝선으로 닫는다."""
+    filled = np.where((out != NONE).any(1))[0]
+    if filled.size == 0 or filled.max() < out.shape[0] - 12:
+        return out              # 사진 아래 끝에 닿지 않았다 (잘리지 않았다)
+    out = out[:filled.max() + 1]
+    H, W = out.shape
+    # 맨 아랫줄은 사진 가장자리에 걸쳐 들쭉날쭉하므로, 조금 위의 온전한 줄(r0)을 본으로 삼는다
+    r0 = H - 1 - 10
+    row = out[r0]
+    cols = np.where(row != NONE)[0]
+    if cols.size == 0:
+        return out
+    xl, xr = int(cols.min()), int(cols.max())
+    # 날개의 기울기 (아래로 한 줄 갈 때 가로로 움직이는 칸 수): r0 위 80줄의 왼쪽 끝으로 잰다
+    ys, xs = [], []
+    for y in range(r0 - 80, r0 + 1):
+        c = np.where(out[y, max(0, xl - 80):xr + 1] != NONE)[0]
+        if c.size:
+            ys.append(y)
+            xs.append(c.min() + max(0, xl - 80))
+    sl = float(np.polyfit(ys, xs, 1)[0]) if len(ys) > 10 else 0.0
+    if sl == 0.0:
+        return out
+    ext = int(abs(sl) * (xr - xl)) + (H - 1 - r0) + 4
+    g = np.zeros((r0 + 1 + ext, W), np.uint8)
+    g[:r0 + 1] = out[:r0 + 1]
+    seg = row[xl:xr + 1].copy()
+    seg[seg == NONE] = HALL      # 두 줄의 방 사이 빈틈은 복도로 (끝에 홈이 파이지 않게)
+    # 끝선: 원래 사진 맨 아랫줄의 왼쪽 모서리에서 날개와 직각으로 긋는다
+    corner_i = H - 1 - r0
+    for i in range(1, ext + 1):
+        sh = int(round(sl * i))
+        a, b = xl + sh, xr + 1 + sh
+        if a < 0 or b > W:
+            continue
+        x = np.arange(a, b)
+        keep = (x - sh - xl) * sl + i <= corner_i
+        g[r0 + i, a:b][keep] = seg[keep]
+    return g
+
+
+def tidy(grid, keep_lines=True):
+    """픽셀 사이 빈틈과 잡티를 없앤다.
+      - 건물 안에 갇힌 투명 칸(배경이 비쳐 보이는 구멍) → 둘레에서 가장 많은 색으로 메운다
+      - 상하좌우 네 이웃이 모두 다른 색인 외톨이 칸 → 이웃에서 가장 많은 색
+      - 경계선(LINE) 조각 가운데 3칸 이하로 짧은 것(방 번호 글자 자국) → 둘레 색
+    """
+    g = grid.copy()
+    solid = ndimage.binary_fill_holes(g != NONE)
+    for _ in range(4):
+        changed = False
+        # 1) 구멍과 오목하게 파인 한 칸짜리 틈
+        pad = np.pad(g, 1, constant_values=NONE)
+        nb = np.stack([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]])
+        filled_nb = (nb != NONE).sum(0)
+        hole = (g == NONE) & (solid | (filled_nb >= 3))
+        # 2) 외톨이 칸 (선은 1)에서 따로 본다)
+        same = (nb == g[None]).sum(0)
+        lone = (g != NONE) & (same == 0) & ((g != LINE) | (not keep_lines))
+        fix = hole | lone
+        if fix.any():
+            ys, xs = np.nonzero(fix)
+            for y, x in zip(ys, xs):
+                vals = [v for v in nb[:, y, x] if v != NONE and (v != LINE or not keep_lines)]
+                if not vals:
+                    vals = [v for v in nb[:, y, x] if v != NONE]
+                if vals:
+                    v = max(set(vals), key=vals.count)
+                    if g[y, x] != v:
+                        g[y, x] = v
+                        changed = True
+        if not changed:
+            break
+    # 3) 다른 색 방 안에 떨어진 작은 색 조각 (교실 안의 복도색 점, 복도 안의 교실색 점)
+    small = 6 if keep_lines else 2
+    for k in (HALL, S_ROOM, A_ROOM, VOID):
+        m = g == k
+        cl, cn = ndimage.label(m)
+        sizes = ndimage.sum(m, cl, range(1, cn + 1))
+        for i, s in enumerate(sizes):
+            if s > small:
+                continue
+            piece = cl == i + 1
+            ring = ndimage.binary_dilation(piece) & ~piece
+            vals = [v for v in g[ring] if v not in (NONE, LINE, k)]
+            if vals:
+                g[piece] = max(set(vals), key=vals.count)
+    if keep_lines:
+        # 4) 빗금처럼 선이 촘촘한 곳(4층 시청각실 객석 그림 등)은 선이 아니라 무늬다 → 지운다
+        line = g == LINE
+        dens = ndimage.uniform_filter(line.astype(float), size=9, mode="constant")
+        hatch = ndimage.binary_dilation(dens >= 0.30, iterations=3) & line
+        if hatch.any():
+            rooms = (g != LINE) & (g != NONE)
+            idx = ndimage.distance_transform_edt(~rooms, return_distances=False, return_indices=True)
+            g[hatch] = g[idx[0], idx[1]][hatch]
+        line = g == LINE
+        ll, ln = ndimage.label(line, structure=np.ones((3, 3)))
+        sizes = ndimage.sum(line, ll, range(1, ln + 1))
+        rooms = (g != LINE) & (g != NONE)
+        idx = ndimage.distance_transform_edt(~rooms, return_distances=False, return_indices=True)
+        for i, s in enumerate(sizes):
+            if s <= 6:
+                m = ll == i + 1
+                g[m] = g[idx[0], idx[1]][m]
+    return g
+
+
+def _neighbors8(g):
+    pad = np.pad(g, 1, constant_values=NONE)
+    H, W = g.shape
+    return np.stack([pad[1 + dy:1 + dy + H, 1 + dx:1 + dx + W]
+                     for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx])
+
+
+# 둘레 8칸을 시계 방향으로 (끝점 찾기: 둘레를 한 바퀴 돌며 선이 몇 번 시작되나)
+_RING = [(-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1)]
+
+
+def _ring(g):
+    pad = np.pad(g, 1, constant_values=NONE)
+    H, W = g.shape
+    return np.stack([pad[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy, dx in _RING])
+
+
+def prune_lines(g):
+    """방 한가운데에서 끊긴 경계선(사진의 글자·그림 자국이 남긴 선)을 끝에서부터 지운다.
+    선 끝 칸(둘레를 돌 때 선이 한 번만 나타나는 칸)의 둘레가 모두 같은 방 색이면
+    '어디에도 닿지 않은 끝' → 그 방 색으로 바꾸고, 다음 끝으로 넘어간다."""
+    g = g.copy()
+    for _ in range(120):
+        line = g == LINE
+        nb = _ring(g)
+        on = nb == LINE
+        starts = (on & ~np.roll(on, 1, axis=0)).sum(0)
+        end = line & (starts <= 1)
+        other = np.where(on, 255, nb)
+        has_none = (other == NONE).any(0)
+        kinds = [(other == k).any(0) for k in (HALL, S_ROOM, A_ROOM, VOID)]
+        n_kinds = np.sum(kinds, axis=0)
+        free = end & ~has_none & (n_kinds == 1)
+        if not free.any():
+            break
+        for k, m in zip((HALL, S_ROOM, A_ROOM, VOID), kinds):
+            g[free & m] = k
+    return g
+
+
+def remove_spikes(g, size, body=150):
+    """건물 밖으로 가늘게 삐져나와 어디로도 이어지지 않는 부분(사진의 기숙사 연결 통로 끝 등)을 지운다.
+    size×size 네모가 들어가지 않는 가는 부분 가운데, 큰 덩어리(body 칸 이상) 하나에만 붙은 것을 지운다.
+    (두 덩어리를 잇는 복도는 둔다. 가시 끝에 달린 작은 덩어리도 함께 지운다.)"""
+    g = g.copy()
+    for _ in range(3):
+        solid = g != NONE
+        opened = ndimage.binary_opening(solid, structure=np.ones((size, size), bool))
+        lab_o, no = ndimage.label(opened, structure=np.ones((3, 3)))
+        osz = ndimage.sum(opened, lab_o, range(1, no + 1))
+        bodies = {i + 1 for i in range(no) if osz[i] >= body}
+        thin_part = solid & ~opened
+        lab_t, nt = ndimage.label(thin_part, structure=np.ones((3, 3)))
+        removed = False
+        for i in range(1, nt + 1):
+            comp = lab_t == i
+            if comp.sum() < 4:
+                continue               # 모서리 한두 칸은 그대로 (사선 가장자리가 깎이지 않게)
+            ring = ndimage.binary_dilation(comp, structure=np.ones((3, 3))) & opened
+            touch = set(np.unique(lab_o[ring])) - {0}
+            if len(touch & bodies) <= 1:
+                g[comp] = NONE
+                for j in touch - bodies:          # 끝에 달린 작은 덩어리
+                    g[lab_o == j] = NONE
+                removed = True
+        if not removed:
+            break
+    # 어디에도 붙지 않은 작은 조각
+    lab, n = ndimage.label(g != NONE, structure=np.ones((3, 3)))
+    sz = ndimage.sum(g != NONE, lab, range(1, n + 1))
+    for i in range(n):
+        if sz[i] < body / 3:
+            g[lab == i + 1] = NONE
+    return g
+
+
+def fill_notches(g, rounds=2):
+    """가장자리에 한두 칸 파인 홈을 메운다: 둘레 8칸 중 5칸 이상이 건물이면 건물."""
+    g = g.copy()
+    for _ in range(rounds):
+        nb = _neighbors8(g)
+        solid_n = (nb != NONE).sum(0)
+        notch = (g == NONE) & (solid_n >= 5)
+        if not notch.any():
+            break
+        ys, xs = np.nonzero(notch)
+        for y, x in zip(ys, xs):
+            vals = [int(v) for v in nb[:, y, x] if v not in (NONE, LINE)]
+            if vals:
+                g[y, x] = max(set(vals), key=vals.count)
+    return g
+
+
+def match_outline(mini, big_solid):
+    """작은 지도의 바깥 모양을 다듬은 큰 지도에 맞춘다: 큰 지도에서 1/4 도 안 차는 칸은 비운다.
+    (큰 지도에서 지운 가시·조각이 작은 지도에만 남지 않게)"""
+    h, w = mini.shape
+    H, W = big_solid.shape
+    out = mini.copy()
+    ys = np.linspace(0, H, h + 1)
+    xs = np.linspace(0, W, w + 1)
+    for j in range(h):
+        for i in range(w):
+            blk = big_solid[int(ys[j]):max(int(ys[j]) + 1, int(np.ceil(ys[j + 1]))),
+                            int(xs[i]):max(int(xs[i]) + 1, int(np.ceil(xs[i + 1])))]
+            if blk.mean() < 0.25:
+                out[j, i] = NONE
+    return out
+
+
+def polish(g, big):
+    """지도를 깔끔하게: 잘린 경계선, 삐져나온 가시, 가장자리 홈."""
+    g = remove_spikes(g, 5, 150) if big else remove_spikes(g, 2, 12)
+    g = fill_notches(g)
+    if big:
+        g = prune_lines(g)
+    return g
+
+
 def outline(grid):
     """건물 바깥 둘레에 경계선 한 칸. (건물 안쪽 가장자리 칸을 LINE 으로 바꾼다)"""
     solid = grid != NONE
@@ -185,7 +418,7 @@ def main():
     floors = {}
     for n in range(1, 6):
         cls, dark, green = classify(SRC / f"classrooms-{n}.jpg")
-        floors[n] = clean(cls, dark, green)
+        floors[n] = extend_wing(clean(cls, dark, green))
     # 다섯 층을 모두 담는 네모 (큰 지도 비율에 맞춘다)
     x0 = min(np.where(f != NONE)[1].min() for f in floors.values()) - 6
     x1 = max(np.where(f != NONE)[1].max() for f in floors.values()) + 6
@@ -212,8 +445,10 @@ def main():
     for n, f in floors.items():
         dy = base[n] - base[5]
         box = (x0, y0 + dy, x1, y1 + dy)
-        big = outline(thin(shrink(f, box, BIG_W, BIG_H)))
-        mini = shrink(f, box, MINI_W, MINI_H, lines=False)
+        clean_big = polish(tidy(thin(shrink(f, box, BIG_W, BIG_H))), True)
+        big = outline(clean_big)
+        mini = tidy(shrink(f, box, MINI_W, MINI_H, lines=False, hall_first=True), keep_lines=False)
+        mini = polish(match_outline(mini, clean_big != NONE), False)
         to_image(big).save(OUT / f"floor_{n}f.png")
         to_image(mini).save(OUT / f"mini_{n}f.png")
         sheet.append(to_image(big))

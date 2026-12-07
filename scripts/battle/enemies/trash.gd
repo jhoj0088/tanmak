@@ -37,13 +37,13 @@ func flavor(_b) -> String:
 func bubble(_b) -> String:
 	if spareable:
 		return "다들...\n돌아갔어.\n원래 자리로."
-	return ["불필요.\n불필요.\n전부 불필요.", "지운 건\n없던 거야.\n...그렇지?", "나는 비워지기 위해\n존재해."][randi() % 3]
+	return ["불필요.\n불필요.\n전부 불필요.", "지운 건\n없던 거야.\n...그렇지?", "나는 비우라고\n있는 거야."][randi() % 3]
 
 
 func on_act(b, i: int) -> void:
 	match i:
 		0:
-			await b.say(["* 휴지통 - 공격 5 방어 0", "* 코어가 지운 것들을 차마 완전히 버리지 못하고 모아 둔 곳. 어쩌면 코어의 미련."])
+			await b.say(["* 휴지통 - 공격 5 방어 0", "* 코어가 지운 것들을 차마 완전히 버리지 못하고 모아 둔 곳이다. 어쩌면 코어의 미련일지도 모른다."])
 		1:
 			if restored >= FILES.size():
 				await b.say(["* 더 복원할 파일이 없다."])
@@ -57,7 +57,7 @@ func on_act(b, i: int) -> void:
 				Snd.play("correct")
 				await b.say(["* 휴지통이 조용해졌다. 지워졌던 것들이 제자리로 돌아갔다."])
 		2:
-			await b.say(["* 당신은 '영구 삭제' 버튼 위에서 손을 멈췄다.", "* ...누군가에게는 소중했을 파일들이다."])
+			await b.say(["* '영구 삭제' 버튼 위에서 손을 멈췄다.", "* ...누군가에게는 소중했을 파일들이다."])
 
 
 func begin_attack(b) -> void:

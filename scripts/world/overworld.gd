@@ -228,6 +228,21 @@ func check_triggers(feet: Vector2) -> void:
 
 # ---------------------------------------------------------------- 조사 (Z)
 func interact(feet: Vector2, facing: int) -> void:
+	var tg := interact_target(feet, facing)
+	if tg.is_empty():
+		return
+	if tg.has("actor"):
+		var a = tg["actor"]
+		player.emote("…")          # 말 걸기: 주인공 머리 위 말풍선, 상대는 살짝 움찔
+		a.react()
+		_run_entry(a.info, a.info)
+	else:
+		_interact_tile(tg["tx"], tg["ty"])
+
+
+## 지금 Z 를 누르면 무엇과 상호작용하나. 아무 일도 일으키지 않고 알아보기만 한다.
+## 돌려주는 것: {} (없음) / {"actor", "verb", "top"} / {"tx", "ty", "verb", "top"}  (top = 안내를 띄울 자리)
+func interact_target(feet: Vector2, facing: int) -> Dictionary:
 	var dirs := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 	# 가까운 곳부터 차례로 더듬어 본다 (위쪽은 발 기준이라 조금 더 멀리)
 	var reaches := [12.0, 22.0, 30.0] if facing == 1 else [12.0, 22.0]
@@ -235,12 +250,33 @@ func interact(feet: Vector2, facing: int) -> void:
 		var p: Vector2 = feet + dirs[facing] * reach + Vector2(0, -4)
 		for a in actors:
 			if a.get_rect().grow(6).has_point(p):
-				player.emote("…")          # 말 걸기: 주인공 머리 위 말풍선, 상대는 살짝 움찔
-				a.react()
-				_run_entry(a.info, a.info)
-				return
-		if _interact_tile(int(floor(p.x / TILE)), int(floor(p.y / TILE))):
-			return
+				var look: String = a.info.get("look", "")
+				var verb := "줍기" if look == "lost" or a.info.has("item") else ("조사" if look in ["gate", "sparkle"] else "말 걸기")
+				return {"actor": a, "verb": verb, "top": a.position + Vector2(0, -72)}
+		var tx := int(floor(p.x / TILE))
+		var ty := int(floor(p.y / TILE))
+		var verb := _tile_verb(tx, ty)
+		if verb != "":
+			return {"tx": tx, "ty": ty, "verb": verb, "top": Vector2(tx * TILE + TILE / 2.0, ty * TILE - 6)}
+	return {}
+
+
+## 그 칸을 조사하면 무엇을 하나 ("" = 아무것도). _interact_tile 과 같은 순서로 본다.
+func _tile_verb(tx: int, ty: int) -> String:
+	if data.get("signs_at", {}).has("%d,%d" % [tx, ty]):
+		return "조사"
+	var c := tile_at(tx, ty)
+	if c == "*":
+		return "저장"
+	if doors.has(c):
+		var d: Dictionary = doors[c]
+		return "조사" if door_blocked(d) and d.has("text") else ""
+	if data.get("signs", {}).has(c):
+		return "조사"
+	# 벽(=)은 어디에나 있어서 안내를 띄우지 않는다 (눌러 보면 여전히 대사는 나온다)
+	if theme == "school" and DEFAULT_SIGNS.has(c) and c != "=":
+		return "살펴보기"
+	return ""
 
 
 func _interact_tile(tx: int, ty: int) -> bool:
@@ -501,6 +537,52 @@ func draw_overhead(ci: CanvasItem) -> void:
 			for i in 9:
 				pts.append(eye + a2.dir.rotated(-VISION_HALF + i * VISION_HALF / 4.0) * vis)
 			ci.draw_colored_polygon(pts, Color(P.SKY_100, 0.2 + 0.06 * sin(t * 6.0)))
+	_draw_interact_hint(ci)
+
+
+## 상호작용할 수 있는 것 앞에 서 있으면 그 위에 [Z 말 걸기] 같은 작은 안내를 띄운다
+var _hint_key := ""
+var _hint_t := 0.0
+func _draw_interact_hint(ci: CanvasItem) -> void:
+	if player == null or not can_move():
+		_hint_key = ""
+		return
+	var tg := interact_target(player.position, player.facing)
+	if tg.is_empty():
+		_hint_key = ""
+		return
+	var key := "%s|%s" % [tg.get("actor", "") if tg.has("actor") else "%d,%d" % [tg["tx"], tg["ty"]], tg["verb"]]
+	if key != _hint_key:
+		_hint_key = key
+		_hint_t = t
+	var age := t - _hint_t
+	if age < 0.12:          # 잠깐 스쳐 지나갈 때는 띄우지 않는다
+		return
+	var f: Font = Game.font
+	var cap := "Z"
+	var verb: String = tg["verb"]
+	var kw := ceilf(f.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2.0) * 2.0 + 10.0
+	var vw := ceilf(f.get_string_size(verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x / 2.0) * 2.0
+	var bw := kw + 6.0 + vw + 12.0
+	var top: Vector2 = tg["top"]
+	var bob := 2.0 if fmod(t, 1.0) < 0.5 else 0.0
+	var x := roundf((top.x - bw / 2.0) / 2.0) * 2.0
+	var y := roundf((top.y - 22.0 - bob) / 2.0) * 2.0
+	var a := clampf((age - 0.12) / 0.12, 0.0, 1.0)
+	var box := Rect2(x, y, bw, 22)
+	ci.draw_rect(box.grow(2), Color(P.PAPER, a))
+	ci.draw_rect(box, Color(P.NIGHT_950, 0.92 * a))
+	# 아래로 꼬리 (2픽셀 격자)
+	var cx := roundf(top.x / 2.0) * 2.0
+	ci.draw_rect(Rect2(cx - 4, y + 24, 8, 2), Color(P.PAPER, a))
+	ci.draw_rect(Rect2(cx - 2, y + 26, 4, 2), Color(P.PAPER, a))
+	ci.draw_rect(Rect2(cx - 2, y + 22, 4, 2), Color(P.NIGHT_950, 0.92 * a))
+	# 키 뚜껑 + 동사
+	var kr := Rect2(x + 6, y + 3, kw, 16)
+	ci.draw_rect(kr, Color(P.PILLAR_500, a))
+	ci.draw_rect(Rect2(kr.position, kr.size - Vector2(0, 2)), Color(P.PILLAR_300, a))
+	ci.draw_string(f, Vector2(kr.position.x + 5, y + 16), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(P.NIGHT_950, a))
+	ci.draw_string(f, Vector2(kr.end.x + 6, y + 16), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(P.PAPER, a))
 
 
 ## 밤의 조명: 화면을 푸르스름하게 가라앉히고, 창문의 달빛·비상구·자판기·모니터 불빛을 얹는다.

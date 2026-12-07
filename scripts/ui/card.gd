@@ -56,7 +56,7 @@ func _draw() -> void:
 		if picture != null:
 			var extra := (picture.get_size() - view.size / 2.0).max(Vector2.ZERO)
 			var k := clampf(t / 14.0, 0.0, 1.0)
-			var off := Vector2(roundf(extra.x * k), roundf(extra.y * (1.0 - k)))
+			var off := Vector2(roundf(extra.x * k), 0.0)
 			draw_texture_rect_region(picture, view, Rect2(off, view.size / 2.0))
 		else:
 			draw_rect(view, P.UI_BG)

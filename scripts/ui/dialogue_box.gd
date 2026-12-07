@@ -21,6 +21,7 @@ const BOX_W := 592.0
 const BOX_H := 134.0
 const TEXT_W := BOX_W - 44.0
 const TOAST_SEC := 3.5
+const SKIP_GAP := 0.07   # Ctrl 을 누르고 있을 때 한 쪽을 보여 주는 시간 (초)
 
 var main: Node
 var active := false
@@ -36,6 +37,7 @@ var has_face := false        # 이번 대화에 초상화가 한 번이라도 �
 var kind := "say"            # "say" 대사 / "note" 지문 / "sys" 시스템
 var open_frame := 0
 var t := 0.0
+var skip_t := 0.0
 
 var choosing := false
 var prompt := ""
@@ -169,6 +171,15 @@ func _process(delta: float) -> void:
 			_cooldown()
 			chosen.emit(sel)
 		return
+	# Ctrl 을 누르고 있으면 쪽을 바로 다 보여 주고 빠르게 넘긴다 (선택지가 나오면 거기서 멈춘다)
+	if Input.is_action_pressed("skip"):
+		shown = text.length()
+		skip_t += delta
+		if skip_t >= SKIP_GAP:
+			skip_t = 0.0
+			_next()
+		return
+	skip_t = 0.0
 	var before := int(shown)
 	shown = minf(shown + delta * SPEED, text.length())
 	var now := int(shown)
@@ -178,15 +189,20 @@ func _process(delta: float) -> void:
 		if shown < text.length():
 			shown = text.length()
 		else:
-			idx += 1
-			if idx >= lines.size():
-				active = false
-				_cooldown()
-				done.emit()
-			else:
-				_set_line()
+			_next()
 	elif Input.is_action_just_pressed("cancel"):
 		shown = text.length()
+
+
+## 다음 쪽으로 (마지막 쪽이면 대화를 끝낸다)
+func _next() -> void:
+	idx += 1
+	if idx >= lines.size():
+		active = false
+		_cooldown()
+		done.emit()
+	else:
+		_set_line()
 
 
 func _cooldown() -> void:
@@ -225,6 +241,7 @@ func _draw() -> void:
 		draw_rect(r.grow(-4), th["panel"])
 		UI.text(self, r.position + Vector2(22, 44), text, P.UI_MUTED, Game.FL, UI.LH, int(shown))
 		_draw_next(r, th["muted"])
+		_draw_skip_hint(r, th)
 		return
 	if face != null:
 		_draw_face(r, th)
@@ -236,6 +253,15 @@ func _draw() -> void:
 	var col: Color = th["accent2"] if kind == "sys" else th["ink"]
 	UI.text(self, r.position + Vector2(22, 44), text, col, Game.FL, UI.LH, int(shown))
 	_draw_next(r, th["accent"])
+	_draw_skip_hint(r, th)
+
+
+## 창 오른쪽 아래 작은 안내: Ctrl 을 누르고 있으면 빨리 넘긴다 (터치 화면에는 Ctrl 이 없어서 그리지 않는다)
+func _draw_skip_hint(r: Rect2, th: Dictionary) -> void:
+	if Touch.enabled:
+		return
+	var w := Game.font.get_string_size("Ctrl빨리 넘기기", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS).x + 30.0
+	UI.keys(self, Vector2(roundf((r.end.x - 44.0 - w) / 2.0) * 2.0, r.end.y - 12.0), [["Ctrl", "빨리 넘기기"]], th)
 
 
 ## "다음" 세모: 글자가 다 나오면 오른쪽 아래에서 깜빡인다

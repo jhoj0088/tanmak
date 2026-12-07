@@ -39,11 +39,11 @@ func on_act(b, i: int) -> void:
 		1:
 			spareable = true
 			Snd.play("correct")
-			await b.say(["* 당신은 비오톱 연못을 가리켰다. 거기엔 개구리 친구들이 산다.", "* 개구리 #7의 눈이 반짝였다."])
+			await b.say(["* 비오톱 연못을 가리켰다. 거기엔 개구리 친구들이 산다.", "* 개구리 #7의 눈이 반짝였다."])
 		2:
 			spareable = true
 			Game.emotion += 1
-			await b.say(["* 당신은 고개를 돌리고 휘파람을 불었다. 아무것도 못 봤다.", "* 개구리 #7이 고마운 듯 '개굴' 했다. (감성 +1)"])
+			await b.say(["* 고개를 돌리고 휘파람을 불었다. 아무것도 못 봤다.", "* 개구리 #7이 고마운 듯 '개굴' 했다. (감성 +1)"])
 
 
 func begin_attack(b) -> void:
