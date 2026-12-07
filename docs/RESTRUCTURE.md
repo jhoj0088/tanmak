@@ -567,7 +567,7 @@ art/chars/
 
 | 항목 | 내용 | 파일 |
 |---|---|---|
-| 5층 공학실 | 사진(5층 28장)처럼 중앙 홀 동쪽을 칸막이 없는 공학실(Engineering) 작업 공간으로: 남색 칸막이, 작업대 두 줄(아두이노·글루건·필라멘트·노트북, 남색 바퀴 의자), 부품 서랍장(맨 위 빨간 로켓 모형과 흰 헬멧), 3D 프린터, 레이저 커팅기, 바퀴 달린 화이트보드, 로봇 뼈대, 하얀 받침대 위 골판지 작품, 기대 세운 추상화, 난간 옆 망원경과 난간을 따라 감긴 꼬마전구 줄. 물건마다 조사 대사 | `world.py` (5F ENG), `render_halls.py` (partition, work_table, parts_shelf, board_stand, robot_frame, plinth, lean_canvas, big_telescope, string_lights) |
+| 5층 공학실 · 통로 전시 | 사진(5층 28장)처럼: A동과 S동 사이 통로(중앙 홀 서쪽)에 작업 책상, 골판지 작품 받침대, 기대 세운 그림, 난간 옆 망원경. 오른쪽 S동이 시작하는 쪽이 공학실(Engineering): 남색 칸막이, 작업대 두 줄(아두이노·글루건·필라멘트·노트북, 남색 바퀴 의자), 부품 서랍장(맨 위 빨간 로켓 모형과 흰 헬멧), 3D 프린터, 레이저 커팅기, 바퀴 달린 화이트보드, 로봇 뼈대, 하얀 받침대 위 골판지 작품, 기대 세운 추상화, 난간 옆 망원경과 난간을 따라 감긴 꼬마전구 줄. 물건마다 조사 대사 | `world.py` (5F ENG), `render_halls.py` (partition, work_table, parts_shelf, board_stand, robot_frame, plinth, lean_canvas, big_telescope, string_lights) |
 | 5층 안내 | 옥상 계단 옆 기둥을 파란 기둥 + '천문대 6F ↑' 안내판으로, 명패 'Engineering', 안내도에 'Earth science · Math · Art · Engineering'. 명패 이름: A502 미술실, A509 창의프로젝트실(문 유리 너머 3D 프린터 줄), S505 지구과학실험실 | `world.py`, `render_halls.py` `pillar(blue)` |
 | 화장실 명패 | 두 문이 두 칸 사이라 이름이 겹쳐서 '남자 WC' / '여자 WC' 로 | `world.py` |
 | 이스터 에그 | 모든 층의 여자 화장실 문이 열린다. 들어가면 여학생이 비명을 지르고, 구두 소리와 함께 숨은 보스 '학생부 선생' 등장. 전투(벌점 카드 · 지시봉 · 반성문 원고지 · 훈화 말씀) → 사과하기 · 사정 설명하기(솔직하게, 논리 +1) · 반성문 쓰기 세 가지를 하면 화해. 전투 뒤 학생부실 컷신에서 지도를 받는다 (벌점 2점). 한 번 본 뒤에는 문을 열려 하면 구두 소리만 난다. 아침 복도(에필로그)에서는 잠긴 문. 플래그 `hakbu_done`, `hakbu_spared` | `story/extra.gd` `ev_toilet_girls`, `scripts/battle/enemies/hakbu.gd` |
