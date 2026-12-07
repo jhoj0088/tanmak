@@ -294,7 +294,7 @@ func _allies(final: bool) -> Array:
 	if Game.flag("junkyu_happy"):
 		out.append({"effect": "heal", "amount": 30, "line": "* 절규가 문틈으로 뭔가를 던졌다. '이거 먹어! 이번엔 안 잃어버리고 가져왔어!' (HP 30 회복)"})
 	if Game.flag("phage_spared"):
-		out.append({"effect": "heal", "amount": 20, "line": "* 파지 T4가 강낭콩 잎을 건넸다. 잎맥 사이로 초록빛이 스민다. (HP 20 회복)"})
+		out.append({"effect": "heal", "amount": 20, "line": "* 파지 T4가 완두 잎을 건넸다. 잎맥 사이로 초록빛이 스민다. (HP 20 회복)"})
 	if Game.flag("lens_spared"):
 		out.append({"effect": "shield", "line": "* 렌즈 선생님이 안경을 고쳐 쓰며 빛을 굴절시켰다. '초점은 내가 맞춰 주마.' (탄 한 번을 막아 준다)"})
 	if Game.flag("jut_spared"):

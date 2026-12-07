@@ -94,7 +94,7 @@ func ev_enter_phys(_a) -> void:
 		return
 	Game.set_flag("ch3_started")
 	await say(["* 문을 열자 캄캄하다. 붉은 광선이 박자에 맞춰 깜빡인다."])
-	await card("단일광자 실험실", "Chapter 3")
+	await card("광학 실험실", "Chapter 3")
 	main._load_room("optics_1", "from_hall")
 	await main.fade_to(0.0, 0.5)
 	await main.run_event("ch3_optics_enter")
@@ -220,3 +220,55 @@ func ev_ch3_lens(_a) -> void:
 	])
 	objective("복도의 '기숙사 연결 데크' 문으로 가자.")
 	save()
+
+
+# ================================================================ SPDC 실험 (단일광자 실험실 첫 방의 오른쪽 테이블)
+## BBO 결정: 405nm 광자 하나가 810nm 광자 둘로 쪼개진다 (자발 매개 하향 변환, SPDC).
+func ev_ch3_spdc_bbo(_a) -> void:
+	await say(["* 회전 마운트 안에 손톱만 한 결정이 끼워져 있다. 보랏빛 레이저가 그 한가운데를 지난다.", "* 이름표: 'BBO (β-BaB2O4), type-I'."])
+	board("SPDC · 광자 하나가 둘로", [
+		"405nm 광자 하나가 BBO 결정에서 둘로 쪼개진다.",
+		"에너지 보존 ─ 1/405 = 1/λ1 + 1/λ2",
+		"λ1 = λ2 라면, 각각의 파장은?",
+	], "λ 는 파장(nm). 광자의 에너지는 파장에 반비례한다 (E = hc/λ). 두 광자는 같은 순간에 태어나 원뿔 모양으로 퍼진다.")
+	if not Game.flag("spdc_explained"):
+		Game.set_flag("spdc_explained")
+		await say([
+			"나머지: 이게 이 실험실의 진짜 주인공이야. 광자를 '딱 하나씩' 만드는 장치거든.",
+			"나머지: 펌프 광자 하나의 에너지가 두 광자에게 나뉘어. 에너지가 반이 되면 파장은 어떻게 될까?",
+		])
+	var i: int = await choose("* 쪼개진 광자 하나의 파장은?", ["202.5nm", "405nm", "810nm"])
+	board_off()
+	if i == 2:
+		sfx("correct")
+		Game.set_flag("spdc_done")
+		await say([
+			"* 결정 너머 광섬유 커플러 쪽에서 검출기 불빛이 '딸깍' 하고 켜졌다.",
+			"나머지: 맞아. 에너지가 반이면 파장은 두 배, 810nm야. 눈에는 안 보이는 근적외선이라 검출기로만 셀 수 있어.",
+			"나머지: 둘 중 하나가 검출기에 잡히면, 짝도 반드시 저쪽 어딘가에 있어. 그래서 '광자 하나'를 확실하게 다룰 수 있는 거야.",
+		])
+		await solved("spdc")
+		return
+	sfx("wrong")
+	if i == 0:
+		await say(["나머지: 에너지가 나뉘었는데 파장이 더 짧아지면, 광자 하나하나의 에너지가 오히려 커지잖아. 거꾸로야."])
+	else:
+		await say(["나머지: 파장이 그대로면 에너지도 그대로야. 그럼 두 광자를 합치면 처음 에너지의 두 배가 되어 버려."])
+
+
+## 동시 계수기: 두 검출기가 같은 순간에 광자를 세면 '쌍'으로 센다.
+func ev_ch3_spdc_counter(_a) -> void:
+	var a := 48000 + randi() % 4000
+	var b := 46000 + randi() % 4000
+	var c := 2700 + randi() % 400
+	board("동시 계수기 · 1초 동안 센 수", [
+		"검출기 A (신호)  %d" % a,
+		"검출기 B (아이들러)  %d" % b,
+		"▶동시 (3ns 안에 둘 다)  %d" % c,
+		"우연히 겹칠 수  약 7",
+	], "동시 계수가 우연보다 수백 배 많다 = 광자가 쌍으로 태어났다는 증거. A 가 딸깍하면 B 쪽에 짝이 있다는 걸 알고 '광자 하나'를 쓸 수 있다.")
+	if Game.flag("spdc_done"):
+		await say(["나머지: 이 숫자가 이 실험실의 자랑이야. 광자 하나가 '여기 있다'고 미리 알려 주는 셈이거든."])
+	else:
+		await say(["* 숫자들이 쉴 새 없이 바뀐다. 무엇을 세는 기계일까?", "나머지: 옆의 BBO 결정부터 보면 알 수 있을 거야."])
+	board_off()

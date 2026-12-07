@@ -54,9 +54,10 @@ func run() -> void:
 	main.title = null
 	game.new_game()
 	main.fade.modulate.a = 0.0
-	for spec in [] if OS.get_cmdline_user_args().has("jk") else [["forest_1", Vector2i(11, 5), "ch1_gate1", {}, "gate"],
+	var only_spdc := OS.get_cmdline_user_args().has("spdc")
+	for spec in [] if OS.get_cmdline_user_args().has("jk") else ([["optics_1", Vector2i(18, 7), "ch3_spdc_bbo", {}, "spdc"], ["optics_1", Vector2i(17, 9), "ch3_spdc_counter", {}, "counter"]] if only_spdc else [["forest_1", Vector2i(11, 5), "ch1_gate1", {}, "gate"],
 			["forest_2", Vector2i(12, 3), "ch1_fork_board", {"which": 1}, "fork"],
-			["forest_4", Vector2i(6, 6), "seq_gate", {"q": 0}, "seq"]]:
+			["forest_4", Vector2i(6, 6), "seq_gate", {"q": 0}, "seq"]]):
 		main._load_room(spec[0], "")
 		main.world.player.position = main.world.feet_of(spec[1].x, spec[1].y)
 		await pause(3.8)
@@ -71,6 +72,9 @@ func run() -> void:
 		main.problem.hide_board()
 		main.busy = 0
 		await pause(0.5)
+	if only_spdc:
+		quit()
+		return
 	# 절규: 안경 없을 때 / 돌려준 뒤, KJ BIM 이름표
 	game.chapter = 1
 	game.set_flag("met_junkyu")

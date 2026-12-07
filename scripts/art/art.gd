@@ -576,15 +576,17 @@ static func draw_redpen(ci: CanvasItem, pos: Vector2, t: float, s: float, flash 
 	ci.draw_line(Vector2(49, -22 + wave), Vector2(52, -27 + wave), black, 2)
 	ci.draw_line(Vector2(-26, 14), Vector2(-34, 40), shirt, 9)
 	ci.draw_circle(Vector2(-34, 42), 5, skin)
-	# 네모난 얼굴
-	ci.draw_rect(Rect2(-24, -46, 48, 50), skin)
-	ci.draw_rect(Rect2(-24, -2, 48, 6), skin_d)
-	ci.draw_rect(Rect2(-27, -28, 4, 12), skin)
-	ci.draw_rect(Rect2(23, -28, 4, 12), skin)
-	# 짧은 머리
-	ci.draw_rect(Rect2(-26, -54, 52, 12), hair)
-	ci.draw_rect(Rect2(-26, -46, 6, 10), hair)
-	ci.draw_rect(Rect2(20, -46, 6, 10), hair)
+	# 얼굴 (초상처럼 갸름한 달걀형)
+	ci.draw_rect(Rect2(-22, -40, 44, 34), skin)
+	ci.draw_circle(Vector2(0, -10), 20, skin)
+	ci.draw_circle(Vector2(0, -2), 12, skin_d)
+	ci.draw_circle(Vector2(0, -4), 12, skin)
+	ci.draw_rect(Rect2(-26, -28, 5, 12), skin)
+	ci.draw_rect(Rect2(21, -28, 5, 12), skin)
+	# 숱 많은 검은 머리, 옆으로 넘긴 앞머리 (초상: art/battle_ui/portraits/redpen.png)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-28, -22), Vector2(-30, -46), Vector2(-14, -62), Vector2(10, -64),
+		Vector2(28, -52), Vector2(30, -26), Vector2(22, -36), Vector2(14, -42), Vector2(-2, -40), Vector2(-16, -34), Vector2(-22, -26)]), hair)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-8, -42), Vector2(10, -58), Vector2(24, -48), Vector2(18, -40)]), _c(Color(0.22, 0.22, 0.28), wf, alpha))
 	# 크고 동그란 빨간 안경
 	for sx in [-11.0, 11.0]:
 		ci.draw_circle(Vector2(sx, -24), 11, lens)

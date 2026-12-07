@@ -46,7 +46,7 @@ const SOLID := {
 	"school": "#=wbLBTdckptmeo*hvWASqPNFECQIiZjGyzK~OHVrYuMXJnagf",
 	"forest": "#^~rgu*",
 	"bio": "#onv~g*",
-	"optics": "#mlesg*",
+	"optics": "#mlesg*TUHhvMNXPFDKLQRW",
 	"server": "#RKg*",
 }
 
@@ -873,9 +873,16 @@ static func draw_optics(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, t
 	if c == "#":
 		ci.draw_rect(r, Color(0.01, 0.01, 0.03))
 		return
-	ci.draw_rect(r, Color(0.07, 0.08, 0.13) if c != "," else Color(0.11, 0.12, 0.2))
-	for i in 4:
-		ci.draw_rect(Rect2(p + Vector2(7 + (i % 2) * 16, 7 + (i / 2) * 16), Vector2(2, 2)), Color(0.02, 0.02, 0.05))
+	if LAB_CHARS.contains(c):
+		draw_lab(ci, c, r, tx, ty, t)
+		return
+	# 어두운 실험실 바닥 (사진: 불 끈 광학 실험실). 가운데 통로(,)는 미끄럼 방지 매트
+	ci.draw_rect(r, Color(0.075, 0.078, 0.092) if c != "," else Color(0.1, 0.104, 0.12))
+	ci.draw_rect(Rect2(p, Vector2(32, 1)), Color(0.05, 0.052, 0.06))
+	ci.draw_rect(Rect2(p, Vector2(1, 32)), Color(0.05, 0.052, 0.06))
+	if c == ",":
+		for i in 4:
+			ci.draw_rect(Rect2(p + Vector2(4 + i * 8, 15), Vector2(4, 2)), Color(0.13, 0.135, 0.155))
 	var beam := Color(1.0, 0.15, 0.2, 0.75 + 0.25 * sin(t * 20.0 + tx))
 	match c:
 		"b":
@@ -908,6 +915,193 @@ static func draw_optics(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, t
 			ci.draw_rect(Rect2(p + Vector2(12, 16), Vector2(8, 12)), Color(0.25, 0.25, 0.3))
 		"*":
 			star(ci, p + Vector2(16, 16), 8.0 + sin(t * 4.0) * 1.5, Color(1, 0.9, 0.2), t)
+
+
+# ================================================================ 단일광자 실험실 (사진: 2층 광학 실험실)
+## 어두운 실험실, 구멍 뚫린 광학 테이블, 기둥 위 미러·렌즈 마운트, 파란 레이저 헤드, 주황 광섬유, 노트북, 머리 위 장비 랙.
+## 오른쪽 테이블은 SPDC(자발 매개 하향 변환) 실험: 405nm 펌프 → 렌즈 → BBO 결정 → 810nm 광자쌍 → 광섬유 커플러 → 단일광자 검출기 → 동시 계수기.
+##   T 테이블  U 테이블 앞면  H He-Ne 레이저  h 빨간 빔 지나는 테이블  v 보라(405nm) 빔 지나는 테이블
+##   M 미러 마운트  N 렌즈 마운트  X BBO 결정  F 광섬유 커플러  D 단일광자 검출기(SPAD)
+##   K 동시 계수기  L 노트북  Q 손 파워미터  R 장비 랙(벽)  W 화이트보드(벽)
+const LAB_CHARS := "TUHhvMNXPFDKLQRW"
+const LAB_TABLE := Color(0.17, 0.18, 0.2)
+const LAB_STEEL := Color(0.62, 0.64, 0.68)
+const LAB_BLACK := Color(0.06, 0.06, 0.07)
+const LAB_FIBER := Color(0.95, 0.5, 0.18)
+
+
+static func _lab_table(ci: CanvasItem, p: Vector2, front := false) -> void:
+	ci.draw_rect(Rect2(p, Vector2(32, 32)), LAB_TABLE)
+	for yy in (2 if front else 4):
+		for xx in 4:
+			ci.draw_rect(Rect2(p + Vector2(3 + xx * 8, 3 + yy * 8), Vector2(2, 2)), Color(0.08, 0.08, 0.1))
+	if front:
+		ci.draw_rect(Rect2(p + Vector2(0, 16), Vector2(32, 2)), Color(0.3, 0.31, 0.34))     # 테이블 모서리
+		ci.draw_rect(Rect2(p + Vector2(0, 18), Vector2(32, 14)), Color(0.09, 0.09, 0.11))   # 앞면
+		ci.draw_rect(Rect2(p + Vector2(0, 30), Vector2(32, 2)), Color(0.04, 0.04, 0.05))
+
+
+static func _post(ci: CanvasItem, p: Vector2, x: float, top: float) -> void:
+	ci.draw_rect(Rect2(p + Vector2(x - 5, 26), Vector2(10, 3)), Color(0.12, 0.12, 0.14))    # 받침
+	ci.draw_rect(Rect2(p + Vector2(x - 2, top), Vector2(4, 27 - top)), LAB_STEEL)            # 기둥
+	ci.draw_rect(Rect2(p + Vector2(x - 2, top), Vector2(1, 27 - top)), Color(0.85, 0.86, 0.9))
+
+
+static func _beam(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, t: float, faint := false) -> void:
+	var k := 0.75 + 0.25 * sin(t * 18.0)
+	if faint:
+		# 810nm 근적외선: 눈에 보이지 않는 빛이라 점선으로만
+		var n := int(a.distance_to(b) / 4.0)
+		for i in n:
+			if i % 2 == 0:
+				ci.draw_line(a.lerp(b, float(i) / n), a.lerp(b, float(i + 1) / n), Color(col, 0.45 * k), 1.5)
+		return
+	ci.draw_line(a, b, Color(col, 0.22), 6)
+	ci.draw_line(a, b, Color(col, 0.9 * k), 2)
+
+
+static func draw_lab(ci: CanvasItem, c: String, r: Rect2, tx: int, ty: int, t: float) -> void:
+	var p := r.position
+	var violet := Color(0.62, 0.35, 1.0)
+	var red := Color(1.0, 0.18, 0.2)
+	var ir := Color(0.9, 0.3, 0.35)
+	match c:
+		"R":
+			# 머리 위 장비 랙: 회색 장비 상자, 버튼, 늘어진 회색 케이블 다발
+			ci.draw_rect(r, Color(0.05, 0.05, 0.07))
+			ci.draw_rect(Rect2(p + Vector2(1, 2), Vector2(30, 18)), Color(0.55, 0.56, 0.58))
+			ci.draw_rect(Rect2(p + Vector2(1, 2), Vector2(30, 2)), Color(0.72, 0.73, 0.75))
+			ci.draw_rect(Rect2(p + Vector2(4, 8), Vector2(6, 6)), Color(0.15, 0.15, 0.17))
+			ci.draw_circle(p + Vector2(20, 11), 3, Color(0.3, 0.3, 0.32))
+			ci.draw_rect(Rect2(p + Vector2(26, 7), Vector2(2, 2)), Color(0.3, 1.0, 0.4) if sin(t * 3.0 + tx) > -0.3 else Color(0.1, 0.3, 0.1))
+			for i in 3:
+				var x := 6.0 + i * 9.0 + (tx % 3)
+				ci.draw_line(p + Vector2(x, 20), p + Vector2(x + sin(i + tx) * 3.0, 32), Color(0.48, 0.5, 0.54), 2)
+		"W":
+			# 화이트보드: SPDC 그림 (사진: 실험실 화이트보드)
+			ci.draw_rect(r, Color(0.05, 0.05, 0.07))
+			ci.draw_rect(Rect2(p + Vector2(0, 3), Vector2(32, 26)), Color(0.86, 0.88, 0.9))
+			ci.draw_rect(Rect2(p + Vector2(0, 27), Vector2(32, 2)), Color(0.55, 0.57, 0.6))
+			var k := tx % 5
+			if k == 0:
+				ci.draw_line(p + Vector2(4, 16), p + Vector2(28, 16), Color(0.45, 0.25, 0.85), 1.5)
+			elif k == 1:
+				ci.draw_rect(Rect2(p + Vector2(8, 11), Vector2(10, 10)), Color(0.15, 0.25, 0.6), false, 1.5)
+				ci.draw_line(p + Vector2(18, 16), p + Vector2(31, 8), Color(0.75, 0.2, 0.25), 1)
+				ci.draw_line(p + Vector2(18, 16), p + Vector2(31, 24), Color(0.75, 0.2, 0.25), 1)
+			elif k == 2:
+				ci.draw_arc(p + Vector2(2, 16), 14, -0.6, 0.6, 8, Color(0.75, 0.2, 0.25), 1)
+				ci.draw_arc(p + Vector2(2, 16), 22, -0.5, 0.5, 8, Color(0.75, 0.2, 0.25), 1)
+			else:
+				for i in 3:
+					ci.draw_line(p + Vector2(4, 9 + i * 6), p + Vector2(10 + (i * 7 + tx * 3) % 18, 9 + i * 6), Color(0.2, 0.22, 0.3), 1)
+		"T":
+			_lab_table(ci, p)
+		"U":
+			_lab_table(ci, p, true)
+		"h":
+			_lab_table(ci, p)
+			_beam(ci, p + Vector2(0, 12), p + Vector2(32, 12), red, t)
+		"v":
+			_lab_table(ci, p)
+			_beam(ci, p + Vector2(0, 12), p + Vector2(32, 12), violet, t)
+		"H":
+			# He-Ne 레이저: 긴 원통 (빨간 경고 띠)
+			_lab_table(ci, p)
+			ci.draw_rect(Rect2(p + Vector2(-2, 6), Vector2(30, 12)), Color(0.12, 0.12, 0.14))
+			ci.draw_rect(Rect2(p + Vector2(-2, 6), Vector2(30, 3)), Color(0.3, 0.3, 0.34))
+			ci.draw_rect(Rect2(p + Vector2(8, 9), Vector2(4, 6)), Color(0.85, 0.15, 0.15))
+			ci.draw_rect(Rect2(p + Vector2(26, 9), Vector2(4, 6)), LAB_STEEL)
+			_beam(ci, p + Vector2(30, 12), p + Vector2(32, 12), red, t)
+		"M":
+			# 키네마틱 미러 마운트 (기둥 위 검은 사각 틀 + 둥근 거울). 빛을 꺾는다
+			_lab_table(ci, p)
+			if tx < 10:
+				_beam(ci, p + Vector2(0, 12), p + Vector2(16, 12), red, t)
+				_beam(ci, p + Vector2(16, 12), p + Vector2(16, 0), red, t)
+			_post(ci, p, 16, 14)
+			ci.draw_rect(Rect2(p + Vector2(8, 3), Vector2(16, 14)), LAB_BLACK)
+			ci.draw_circle(p + Vector2(16, 10), 5, Color(0.75, 0.82, 0.92))
+			ci.draw_circle(p + Vector2(14, 8), 1.5, Color(1, 1, 1))
+			ci.draw_rect(Rect2(p + Vector2(22, 4), Vector2(3, 3)), LAB_STEEL)
+			ci.draw_rect(Rect2(p + Vector2(22, 13), Vector2(3, 3)), LAB_STEEL)
+		"N":
+			# 렌즈 마운트 (둥근 고리 + 렌즈)
+			_lab_table(ci, p)
+			if tx < 10:
+				_beam(ci, p + Vector2(16, 32), p + Vector2(16, 0), red, t)
+			else:
+				_beam(ci, p + Vector2(0, 12), p + Vector2(32, 12), violet, t)
+			_post(ci, p, 16, 16)
+			ci.draw_circle(p + Vector2(16, 11), 8, LAB_BLACK)
+			ci.draw_circle(p + Vector2(16, 11), 5, Color(0.55, 0.75, 0.95, 0.8))
+			ci.draw_arc(p + Vector2(16, 11), 3, -2.4, -1.2, 6, Color(1, 1, 1, 0.9), 1.5)
+		"P":
+			pass
+		"X":
+			# BBO 결정: 회전 마운트 안의 작은 노란빛 결정. 405nm 광자 하나 → 810nm 광자 둘 (원뿔 모양으로 퍼진다)
+			_lab_table(ci, p)
+			_beam(ci, p + Vector2(0, 12), p + Vector2(14, 12), violet, t)
+			_beam(ci, p + Vector2(18, 12), p + Vector2(32, 0), ir, t, true)
+			_beam(ci, p + Vector2(18, 12), p + Vector2(32, 26), ir, t, true)
+			_beam(ci, p + Vector2(18, 12), p + Vector2(32, 12), violet, t)       # 남은 펌프 빛 (빔 덤프로)
+			_post(ci, p, 16, 18)
+			ci.draw_circle(p + Vector2(16, 12), 8, LAB_BLACK)
+			ci.draw_arc(p + Vector2(16, 12), 8, 0, TAU, 16, LAB_STEEL, 1.5)
+			ci.draw_rect(Rect2(p + Vector2(13, 9), Vector2(6, 6)), Color(0.95, 0.9, 0.55, 0.85 + 0.15 * sin(t * 5.0)))
+		"F":
+			# 광섬유 커플러 (작은 원통 + 주황 광섬유)
+			_lab_table(ci, p)
+			if ty % 2 == 1:
+				_beam(ci, p + Vector2(0, 32), p + Vector2(12, 14), ir, t, true)
+			else:
+				_beam(ci, p + Vector2(0, -2), p + Vector2(12, 12), ir, t, true)
+			_post(ci, p, 14, 16)
+			ci.draw_rect(Rect2(p + Vector2(8, 8), Vector2(14, 10)), LAB_BLACK)
+			ci.draw_rect(Rect2(p + Vector2(20, 10), Vector2(5, 6)), LAB_STEEL)
+			ci.draw_line(p + Vector2(25, 13), p + Vector2(32, 15), LAB_FIBER, 2)
+		"D":
+			# 단일광자 검출기(SPAD): 검은 상자, 초록 불, 주황 광섬유가 꽂혀 있다
+			_lab_table(ci, p)
+			ci.draw_line(p + Vector2(0, 15), p + Vector2(6, 15), LAB_FIBER, 2)
+			ci.draw_rect(Rect2(p + Vector2(5, 4), Vector2(24, 20)), Color(0.1, 0.1, 0.12))
+			ci.draw_rect(Rect2(p + Vector2(5, 4), Vector2(24, 3)), Color(0.25, 0.25, 0.28))
+			var click := fmod(t * 7.0 + tx * 1.7 + ty, 1.0) < 0.18
+			ci.draw_rect(Rect2(p + Vector2(23, 10), Vector2(3, 3)), Color(0.3, 1.0, 0.4) if click else Color(0.1, 0.35, 0.15))
+			ci.draw_line(p + Vector2(17, 24), p + Vector2(14, 32), LAB_FIBER, 2)     # 계수기로 가는 선
+		"K":
+			# 동시 계수기: 두 검출기의 펄스가 같은 순간(수 ns 안)에 오면 '동시'로 센다
+			_lab_table(ci, p, true)
+			ci.draw_line(p + Vector2(32, 2), p + Vector2(24, 6), LAB_FIBER, 2)
+			ci.draw_rect(Rect2(p + Vector2(1, 2), Vector2(30, 14)), Color(0.12, 0.13, 0.16))
+			ci.draw_rect(Rect2(p + Vector2(3, 4), Vector2(18, 8)), Color(0.02, 0.06, 0.03))
+			for i in 4:
+				var on := sin(t * 9.0 + i * 1.7) > 0.0
+				ci.draw_rect(Rect2(p + Vector2(4 + i * 4, 6), Vector2(3, 4)), Color(0.3, 1.0, 0.4) if on else Color(0.1, 0.35, 0.15))
+			ci.draw_circle(p + Vector2(26, 9), 2.5, Color(0.6, 0.62, 0.66))
+		"L":
+			# 노트북: 카메라 화면 (검은 바탕에 빛 점 하나)
+			_lab_table(ci, p, true)
+			ci.draw_rect(Rect2(p + Vector2(4, -6), Vector2(24, 17)), Color(0.75, 0.77, 0.8))
+			ci.draw_rect(Rect2(p + Vector2(6, -4), Vector2(20, 13)), Color(0.85, 0.87, 0.92, 0.9))
+			ci.draw_rect(Rect2(p + Vector2(7, -3), Vector2(18, 11)), Color(0.15, 0.16, 0.2))
+			ci.draw_circle(p + Vector2(16 + sin(t * 0.7) * 2.0, 2), 1.5, Color(0.95, 0.95, 1.0))
+			ci.draw_rect(Rect2(p + Vector2(2, 11), Vector2(28, 4)), Color(0.62, 0.64, 0.68))
+		"Q":
+			# 손에 드는 광 파워미터 (빨간 몸통, 작은 화면)
+			_lab_table(ci, p, true)
+			ci.draw_rect(Rect2(p + Vector2(8, 2), Vector2(16, 13)), Color(0.75, 0.15, 0.15))
+			ci.draw_rect(Rect2(p + Vector2(11, 4), Vector2(10, 6)), Color(0.55, 0.85, 0.95, 0.8 + 0.2 * sin(t * 2.0)))
+			ci.draw_line(p + Vector2(24, 8), p + Vector2(32, 10), Color(0.15, 0.15, 0.17), 2)
+	if c == "P":
+		# 405nm 펌프 레이저: 파란 상자 + 노란 경고 딱지 (사진의 파란 레이저 헤드)
+		_lab_table(ci, p)
+		ci.draw_rect(Rect2(p + Vector2(-4, 3), Vector2(32, 18)), Color(0.12, 0.32, 0.7))
+		ci.draw_rect(Rect2(p + Vector2(-4, 3), Vector2(32, 3)), Color(0.3, 0.5, 0.85))
+		ci.draw_rect(Rect2(p + Vector2(2, 10), Vector2(10, 6)), Color(0.95, 0.85, 0.15))
+		ci.draw_rect(Rect2(p + Vector2(4, 12), Vector2(6, 2)), Color(0.1, 0.1, 0.1))
+		ci.draw_rect(Rect2(p + Vector2(26, 9), Vector2(5, 7)), LAB_BLACK)
+		_beam(ci, p + Vector2(31, 12), p + Vector2(32, 12), violet, t)
 
 
 # ================================================================ 서버실

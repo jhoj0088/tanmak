@@ -117,3 +117,28 @@ func kill_text() -> Array:
 
 func draw(_ci: CanvasItem, _pos: Vector2, _t: float, _flash: float, _alpha: float) -> void:
 	pass
+
+
+## 내 탄이 맞는 자리들 (전장 좌표). 기본은 적 한 마리 = enemy_pos 하나.
+## 여럿으로 갈라지는 적(바이러스)은 그려진 자리마다 하나씩 돌려준다.
+func hit_points(b) -> Array:
+	return [b.enemy_pos]
+
+
+## 전장에 은수 초상과 같은 그림을 그린다 (art/battle_ui/px2/mon/<name>.png, tools/make_battle_sprites.py).
+## px2 그림이라 화면에서 2배로 보이게 enemy_view 의 배율을 되돌려 그린다. k 는 크기 배율.
+static var _pic_cache := {}
+func battle_pic(ci: CanvasItem, name: String, pos: Vector2, t: float, fl: float, alpha: float, k := 1.0, bob := true) -> void:
+	var path := "res://art/battle_ui/px2/mon/%s.png" % name
+	if not _pic_cache.has(path):
+		_pic_cache[path] = load(path) if ResourceLoader.exists(path) else null
+	var tex: Texture2D = _pic_cache[path]
+	if tex == null:
+		return
+	var vs: float = (ci as Node2D).scale.x if ci is Node2D else 1.0
+	var s := 2.0 * k / maxf(vs, 0.01)
+	var y := roundf(sin(t * 2.0)) * 2.0 if bob else 0.0
+	ci.draw_set_transform(pos + Vector2(0, y / maxf(vs, 0.01)), 0.0, Vector2(s, s))
+	var c := Color(3, 3, 3, alpha) if fl > 0.0 else Color(1, 1, 1, alpha)
+	ci.draw_texture(tex, -tex.get_size() / 2.0, c)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -96,4 +96,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_alarm(ci, pos + Vector2(0, 5), t, 1.1, fl, alpha, not spareable)
+	battle_pic(ci, "alarm", pos, t, fl, alpha)    # 은수 초상과 같은 모습 (예전 코드 그림: Art.draw_alarm)

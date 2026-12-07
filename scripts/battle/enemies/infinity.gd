@@ -108,4 +108,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_infinity(ci, pos, t, 1.1, fl, alpha, spareable)
+	battle_pic(ci, "infinity", pos, t, fl, alpha)    # 은수 초상과 같은 모습 (예전 코드 그림: Art.draw_infinity)

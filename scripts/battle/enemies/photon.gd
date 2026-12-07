@@ -127,4 +127,13 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_photon(ci, pos, t, 1.0, fl, alpha, form)
+	battle_pic(ci, "photon", pos, t, fl, alpha)    # 은수 초상과 같은 모습
+	# 이번 턴의 모습: 파동이면 몸을 가로지르는 사인파, 입자면 가운데 반짝임 (전투 규칙에 쓰이니 꼭 보이게)
+	if form != 1:
+		var pts := PackedVector2Array()
+		for i in 41:
+			var x := -110.0 + i * 5.5
+			pts.append(pos + Vector2(x, sin(x * 0.09 + t * 6.0) * 14.0))
+		ci.draw_polyline(pts, Color(0.45, 0.9, 1.0, 0.8 * alpha), 4.0)
+	if form != 2:
+		ci.draw_circle(pos, 10.0 + sin(t * 8.0) * 2.0, Color(1.0, 0.97, 0.75, 0.9 * alpha))

@@ -781,10 +781,11 @@ func _process_attack(delta: float) -> void:
 		shot_side = -shot_side
 		shots.append(soul + Vector2(3.0 * shot_side, -8.0))
 	var flying: Array = []
+	var hit_pts: Array = enemy.hit_points(self)    # 갈라진 적은 개체마다 맞는 자리가 있다
 	for s in shots:
 		var sp: Vector2 = s
 		sp.y -= SHOT_SPEED * delta
-		if enemy_alpha > 0.0 and absf(sp.x - enemy_pos.x) < ENEMY_HIT.x and absf(sp.y - enemy_pos.y) < ENEMY_HIT.y:
+		if enemy_alpha > 0.0 and _shot_hits(sp, hit_pts):
 			_shot_hit(sp)
 		elif sp.y > -10.0:
 			flying.append(sp)
@@ -923,6 +924,14 @@ func _extra_patterns(delta: float) -> void:
 				extra_t[i] = 0.14
 				extra_spin += 0.37
 				add(src, Vector2.RIGHT.rotated(extra_spin) * 80.0, 4, col)
+
+
+func _shot_hits(sp: Vector2, pts: Array) -> bool:
+	for p in pts:
+		var c: Vector2 = p
+		if absf(sp.x - c.x) < ENEMY_HIT.x and absf(sp.y - c.y) < ENEMY_HIT.y:
+			return true
+	return false
 
 
 ## 내 탄 한 발이 적에게 맞았다. 스쳐서 모은 집중 게이지가 높을수록 세다 (최대 1.5배).

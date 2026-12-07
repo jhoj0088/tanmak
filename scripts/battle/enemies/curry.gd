@@ -105,4 +105,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_curry(ci, pos + Vector2(0, 10), t, 1.05, fl, alpha, spareable)
+	battle_pic(ci, "curry", pos, t, fl, alpha)    # 은수 초상과 같은 모습 (예전 코드 그림: Art.draw_curry)

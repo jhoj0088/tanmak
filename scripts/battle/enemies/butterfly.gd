@@ -95,4 +95,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_butterfly(ci, pos + Vector2(0, 4), t, 1.05, fl, alpha, pins)
+	battle_pic(ci, "butterfly", pos, t, fl, alpha)    # 은수 초상과 같은 모습 (예전 코드 그림: Art.draw_butterfly)

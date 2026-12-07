@@ -115,4 +115,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_mirror(ci, pos + Vector2(0, 8), t, 0.95, fl, alpha, spareable)
+	battle_pic(ci, "mirror", pos, t, fl, alpha)    # 은수 초상과 같은 모습 (예전 코드 그림: Art.draw_mirror)

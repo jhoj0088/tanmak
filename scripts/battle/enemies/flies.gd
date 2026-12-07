@@ -96,4 +96,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_flies(ci, pos, t, 1.2, fl, alpha, spareable)
+	battle_pic(ci, "flies", pos, t, fl, alpha)    # 은수 초상과 같은 모습 (예전 코드 그림: Art.draw_flies)

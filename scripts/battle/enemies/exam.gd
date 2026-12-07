@@ -229,4 +229,4 @@ func spare_text() -> Array:
 
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
-	Art.draw_exam(ci, pos, t, 1.05, fl, alpha, label, 1 if spareable else 0)
+	battle_pic(ci, id if id.begins_with("exam_") else "exam_math", pos, t, fl, alpha)    # 과목별 은수 초상과 같은 모습

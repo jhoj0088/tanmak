@@ -72,11 +72,23 @@ func end_attack(_b) -> void:
 		copies = mini(copies * 2, 4)
 
 
-func _copy_pos(b, i: int) -> Vector2:
+## i 번째 개체가 그려진 자리 (전장 좌표). draw() 의 자리와 같은 식이라, 탄이 나오는 곳·맞는 곳·보이는 곳이 모두 같다.
+func _copy_local(i: int) -> Vector2:
 	if copies == 1:
-		return b.enemy_pos
-	var box: Rect2 = b.box
-	return Vector2(box.position.x + box.size.x * (i + 0.5) / copies, b.enemy_pos.y + 10 + (i % 2) * 24)
+		return Vector2.ZERO
+	return Vector2((i - (copies - 1) / 2.0) * (500.0 / copies), 10 + (i % 2) * 24)
+
+
+func _copy_pos(b, i: int) -> Vector2:
+	return b.enemy_pos + _copy_local(i) * b.enemy_view.scale.x    # 전장에 그려지는 배율
+
+
+## 갈라진 개체마다 따로 맞는다 (예전에는 가운데 한 곳만 맞았다)
+func hit_points(b) -> Array:
+	var out: Array = []
+	for i in copies:
+		out.append(_copy_pos(b, i))
+	return out
 
 
 func update_attack(b, delta: float) -> void:
@@ -115,9 +127,8 @@ func spare_text() -> Array:
 
 func draw(ci: CanvasItem, pos: Vector2, t: float, fl: float, alpha: float) -> void:
 	if copies == 1:
-		Art.draw_virus(ci, pos, t, 1.25, fl, alpha, spareable)
+		battle_pic(ci, "virus", pos, t, fl, alpha)
 	else:
 		for i in copies:
-			# 전장에서는 0.6배로 그려지므로, 그려진 간격이 탄이 나오는 자리(전장 너비 / copies)와 맞도록 500 을 쓴다
-			var x := pos.x + (i - (copies - 1) / 2.0) * (500.0 / copies)
-			Art.draw_virus(ci, Vector2(x, pos.y + 10 + (i % 2) * 24), t + i, 0.75 if copies == 2 else 0.6, fl, alpha, spareable)
+			# 전장에서는 0.6배(ENEMY_SCALE)로 그려진다. 자리는 _copy_local 과 같다
+			battle_pic(ci, "virus", pos + _copy_local(i), t + i, fl, alpha, 0.6 if copies == 2 else 0.48)
