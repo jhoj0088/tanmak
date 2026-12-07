@@ -13,7 +13,7 @@ const Art = preload("res://scripts/art/art.gd")
 const Flask = preload("res://scripts/battle/enemies/flask.gd")
 
 const PROOFS := [
-	["owl_spared", "BJ KIM의 방문 일지", "눈 없이 대칭을 알게 된 외계인"],
+	["owl_spared", "KJ BIM의 방문 일지", "눈 없이 대칭을 알게 된 외계인"],
 	["phage_spared", "파지 T4의 보고서", "'변이는 오류가 아님'이라고 적힌 보고서"],
 	["lens_spared", "렌즈 선생의 안경닦이", "흐릿한 것을 또렷하게 봐 주던 사람"],
 	["jut_spared", "주T의 벌점 수첩", "벌점 1점 옆에 '솔직함'이라고 적힌 수첩"],

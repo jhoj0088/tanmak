@@ -6,7 +6,7 @@ const Chars = preload("res://data/characters.gd")
 ##
 ## 대사 한 줄의 모양은 글의 첫머리로 정해진다 (story/*.gd 의 표기를 그대로 읽는다):
 ##   "나머지: 안녕!"         말하는 사람이 있는 대사 → 창 위에 이름표, 본문에서는 "나머지: " 를 뺀다
-##   "BJ KIM(화남): 틀렸다!"  괄호 안은 표정. 그 표정의 초상화가 있으면 그것을, 없으면 기본 초상화를 쓴다
+##   "KJ BIM(화남): 틀렸다!"  괄호 안은 표정. 그 표정의 초상화가 있으면 그것을, 없으면 기본 초상화를 쓴다
 ##   "* 문이 열렸다."        지문
 ##   "[ 코어 : ... ]"        시스템 메시지 → 보라색 글자
 ## 창은 언더테일식(검은 바탕 + 흰 테두리, scripts/ui/ui_kit.gd 의 BOX),
@@ -86,7 +86,7 @@ static func parse(line: String) -> Dictionary:
 		var name := line.substr(0, k)
 		var m := ""
 		var open := name.find("(")
-		if open >= 1 and name.ends_with(")"):          # "BJ KIM(화남)" → 이름 + 표정
+		if open >= 1 and name.ends_with(")"):          # "KJ BIM(화남)" → 이름 + 표정
 			m = name.substr(open + 1, name.length() - open - 2)
 			name = name.substr(0, open)
 		# 한 글자짜리("Z: 확인" 같은 안내)는 이름으로 보지 않는다
@@ -213,6 +213,9 @@ func _cooldown() -> void:
 func _box_y(height: float) -> float:
 	# 주인공이 화면 아래쪽에 있으면 대화창을 위로 올린다.
 	# 초상화가 나오는 대화는 창 위에 상반신이 서야 하므로 늘 아래에 둔다.
+	# 문제판이 위에 떠 있으면 대화창·선택지는 늘 아래에 둔다
+	if main.problem and main.problem.active:
+		return 480.0 - 16.0 - height
 	if not (has_face and not choosing) and main.world and main.world.visible and main.world.player:
 		var py: float = main.world.player.get_global_transform_with_canvas().origin.y
 		if py > 300.0:
@@ -243,7 +246,7 @@ func _draw() -> void:
 		_draw_next(r, th["muted"])
 		_draw_skip_hint(r, th)
 		return
-	if face != null:
+	if face != null and not (main.problem and main.problem.active):    # 문제판을 가리지 않게
 		_draw_face(r, th)
 	UI.panel(self, r, th)
 	if who != "":

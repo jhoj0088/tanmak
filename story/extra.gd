@@ -36,8 +36,10 @@ const SEQ := [
 func ev_seq_gate(a) -> void:
 	var q: int = int(a.get("q", 0))
 	var d: Dictionary = SEQ[q]
-	await say(["* 빈 징검돌 자리 앞에 물안개 같은 문이 떠 있다.", "* [ %s ]" % d["q"]])
-	var i: int = await choose("* 빈칸에 올 수는?", d["opts"])
+	await say(["* 빈 징검돌 자리 앞에 물안개 같은 문이 떠 있다. 문에 수열이 적혀 있다."])
+	board("수열의 징검다리 %d / 3" % (q + 1), [d["q"]], "수가 늘어나는 규칙을 찾아, ? 자리에 올 수를 고르자. 맞히면 그 수가 적힌 돌이 떠올라 건널 수 있다.")
+	var i: int = await choose("* ? 자리에 올 수는?", d["opts"])
+	board_off()
 	if i == d["ans"]:
 		sfx("correct")
 		Game.set_flag("seq_open_%d" % q)

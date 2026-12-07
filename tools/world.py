@@ -45,8 +45,8 @@ TEXT = [
     ("준규", "절규"),
     ("빨간펜 선생", "GIL"),
     ("'공집합도 하나의 경우란다' 이러시던데. 무슨 뜻이지?", "'대칭은 눈으로 보는 게 아니란다' 이러시던데. 무슨 뜻이지?"),
-    ("* 맨 끝에 초록 분필로 'Q.E.D. - X-30'. 글씨가 사람 글씨 같지 않다.", "* 맨 끝에 초록 분필로 'Q.E.D. - BJ KIM'. 글씨가 좌우로 똑같이 반듯하다. 눈으로 쓴 글씨 같지 않다."),
-    ("X-30", "BJ KIM"),
+    ("* 맨 끝에 초록 분필로 'Q.E.D. - X-30'. 글씨가 사람 글씨 같지 않다.", "* 맨 끝에 초록 분필로 'Q.E.D. - KJ BIM'. 글씨가 좌우로 똑같이 반듯하다. 눈으로 쓴 글씨 같지 않다."),
+    ("X-30", "KJ BIM"),
     ("S동 5층 멀티미디어실", "A동 5층 멀티디자인실(A507)"),
     ("멀티미디어실", "멀티디자인실"),
     ("수학과 강의실", "수학 강의실"),
@@ -537,6 +537,9 @@ R["s5_math_class"] = keep(R["s5_math_class"], map=[
     "#..........................#",
     "#############1##############",
 ], spawns={"from_hall": [13, 14, 1], "after_boss": [13, 8, 0]})
+# 절규의 안경 (수학 강의실 책상 사이). 돌려주면 절규가 안경을 쓴다
+R["s5_math_class"].setdefault("actors", []).append(
+    {"id": "jk_glasses", "look": "lost", "event": "jk_item", "item": "glasses", "pos": [22, 8], "solid": False, "unless_flag": "jk_found_glasses"})
 
 # 수학과 교무실: 선생님 책상 섬 두 개, 책장, GIL 자리
 R["s5_math_office"] = keep(R["s5_math_office"], map=[
@@ -862,6 +865,13 @@ for a in R["forest_1"].get("actors", []):
 for a in R["forest_4"]["actors"]:
     if a["id"].startswith("seq_"):
         a["label"] = {"seq_0": "5,?", "seq_1": "10,?", "seq_2": "11,?"}[a["id"]]
+# 세 갈래 길: 어느 표지판을 읽어도 세 표지판과 규칙이 한 화면에 뜨고, 그 자리에서 길을 고른다 (story/ch1.gd ev_ch1_fork_board)
+R["forest_2"]["signs_at"] = {
+    "4,2": {"event": "ch1_fork_board", "which": 0},
+    "12,2": {"event": "ch1_fork_board", "which": 1},
+    "20,2": {"event": "ch1_fork_board", "which": 2},
+    "12,4": {"event": "ch1_fork_board", "which": -1},
+}
 R["forest_1"]["signs"]["g"] = ["* '집합과 명제의 방에 오신 것을 환영합니다.'", "* '이 방의 모든 것은 참이거나 거짓입니다. 애매한 것은 반입 금지.'"]
 for a in R["optics_3"]["actors"]:
     if a["id"] == "gate_polar":

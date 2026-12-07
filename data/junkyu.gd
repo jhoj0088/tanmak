@@ -1,11 +1,22 @@
 extends RefCounted
-## 절규의 잃어버린 물건 12개.
+## 절규의 잃어버린 물건 12개 + 안경.
+## 안경(glasses)은 '돌려준 물건 n / 11' 에 세지 않는다. 돌려주면 절규가 안경을 쓴 모습으로 바뀐다 (art/chars/junkyu_glasses.png).
 ## 방 데이터에 {"look": "lost", "event": "jk_item", "item": "아이디", "unless_flag": "jk_found_아이디"} 로 놓는다.
 ## 주우면 "소지품"에 들어가고, 절규에게 말을 걸면 돌려준다 (편지만은 돌려주지 않는다).
 
-const ORDER := ["pencilcase", "workbook", "earphone", "labnote", "librarycard", "usb", "umbrella", "key", "parcel", "studentid", "ball", "letter"]
+const ORDER := ["glasses", "pencilcase", "workbook", "earphone", "labnote", "librarycard", "usb", "umbrella", "key", "parcel", "studentid", "ball", "letter"]
 
 const ITEMS := {
+	"glasses": {
+		"name": "절규의 안경",
+		"desc": "동그란 안경. 한쪽 다리에 하늘색 테이프를 감아 고쳤다. 도수가 꽤 높다.",
+		"found": ["* 책상 위에 동그란 안경이 접혀 있다. 한쪽 다리에 하늘색 테이프가 감겨 있다.", "* 절규 거다. 걔는 안경 다리가 부러지면 늘 테이프로 붙여서 쓴다."],
+		"return": [
+			"절규: 내 안경! 이거 없어서 아까부터 다 흐릿했어. 화분이 인사한 것도 그래서였나...?",
+			"* 절규가 안경을 썼다. 눈을 몇 번 깜빡이더니 이쪽을 똑바로 봤다.",
+			"절규: 아, 이제 네 얼굴이 제대로 보인다. ...생각보다 피곤해 보이네. 과제 아직 남았지?",
+		],
+	},
 	"pencilcase": {
 		"name": "절규의 필통",
 		"desc": "하늘색 필통. 지퍼에 작은 곰 인형이 달려 있다.",
@@ -142,6 +153,6 @@ static func carried() -> Array:
 static func returned_count() -> int:
 	var n := 0
 	for id in ORDER:
-		if Game.flag("jk_back_" + id):
+		if id != "glasses" and Game.flag("jk_back_" + id):
 			n += 1
 	return n

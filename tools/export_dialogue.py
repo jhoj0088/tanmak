@@ -39,7 +39,7 @@ SECTIONS = [
 # 전투 파일 이름 → 보여 줄 이름
 ENEMY_NAMES = {
     "empty_set": "공집합", "venn": "벤 쌍둥이", "swan": "반례 (검은 백조)", "infinity": "무한대",
-    "owl": "보스: BJ KIM", "redpen": "숨은 보스: GIL", "mirror": "거울 속의 나",
+    "owl": "보스: KJ BIM", "redpen": "숨은 보스: GIL", "mirror": "거울 속의 나",
     "flies": "초파리 떼", "butterfly": "표본 나비", "virus": "바이러스", "enzyme": "효소 가위",
     "phage": "보스: 파지 T4", "photon": "광자", "prism": "프리즘", "lens": "보스: 렌즈 선생",
     "curry": "중간 보스: 카레 냄비", "alarm": "알람 시계", "washer": "세탁기", "jut": "보스: 주T",

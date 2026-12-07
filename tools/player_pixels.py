@@ -3,7 +3,8 @@
   python tools/player_pixels.py [--preview 경로.png]
 
 결과: art/chars/player.png  (한 칸 24×32, 10열×5행. 칸 배치는 scripts/world/player.gd 머리말과 같다)
-      art/chars/junkyu.png  절규 (같은 칸 배치. 주인공 그림의 색을 바꾸고 안경을 씌운다: 갈색 머리, 회색 후드, 하늘색 가방)
+      art/chars/junkyu.png  절규 (같은 칸 배치. 주인공 그림의 색을 바꾼다: 갈색 머리, 회색 후드, 하늘색 가방). 안경을 잃어버린 모습
+      art/chars/junkyu_glasses.png  안경을 되찾아 쓴 절규 (짙은 남색 테)
         행: 0 앞 / 1 앞-대각선 / 2 옆(오른쪽) / 3 뒤-대각선 / 4 뒤   (왼쪽은 게임에서 좌우로 뒤집는다)
         열: 0~1 대기 / 2~5 걷기 / 6~9 달리기
 
@@ -449,7 +450,12 @@ JK_BODY = {"c": (140, 146, 160), "C": (100, 106, 122), "w": (176, 182, 194), "t"
 JK_GLASS = (214, 220, 232)
 
 
-def junkyu(sheet):
+JK_FRAME = (44, 46, 66)      # 안경테 (짙은 남색)
+JK_LENS = (178, 204, 232)    # 렌즈 (옅은 하늘색)
+
+
+def junkyu(sheet, glasses=True):
+    """절규 시트. glasses=False 는 안경을 잃어버린 모습 (이야기 앞부분), True 는 되찾아 쓴 모습."""
     out = sheet.copy()
     rgb = out[..., :3]
     ys = np.arange(out.shape[0])[:, None] % CH
@@ -459,14 +465,41 @@ def junkyu(sheet):
     for ch, col in JK_BODY.items():
         m = (rgb == PAL[ch]).all(-1) & (ys < LEG_Y)
         rgb[m] = col
-    # 안경: 눈(e) 바로 양옆의 살색 칸을 안경테 색으로
+    if not glasses:
+        return out
+    # 안경: 눈(e, 1px 폭 3줄)마다 짙은 테를 두르고, 두 눈 사이는 다리(브리지)로 잇는다
     eye = (sheet[..., :3] == PAL["e"]).all(-1) & (sheet[..., 3] > 0)
-    skin = ((sheet[..., :3] == PAL["S"]).all(-1) | (sheet[..., :3] == PAL["s"]).all(-1))
+    skin = ((sheet[..., :3] == PAL["S"]).all(-1) | (sheet[..., :3] == PAL["s"]).all(-1)) & (sheet[..., 3] > 0)
     H, W = eye.shape
+
+    def paint(y, x, col):
+        if 0 <= y < H and 0 <= x < W and skin[y, x]:
+            rgb[y, x] = col
+    done = np.zeros_like(eye)
     for y, x in zip(*np.nonzero(eye)):
-        for dx in (-1, 1):
-            if 0 <= x + dx < W and skin[y, x + dx]:
-                rgb[y, x + dx] = JK_GLASS
+        if done[y, x]:
+            continue
+        y1 = y
+        while y1 + 1 < H and eye[y1 + 1, x]:
+            y1 += 1
+        done[y:y1 + 1, x] = True
+        # 렌즈: 눈 바로 옆 한 칸씩 (옅은 하늘색). 테: 렌즈 위아래 한 줄 (얼굴이 작아서 옆 테는 그리지 않는다)
+        for yy in range(y, y1 + 1):
+            paint(yy, x - 1, JK_LENS)
+            paint(yy, x + 1, JK_LENS)
+        for xx in range(x - 1, x + 2):
+            paint(y - 1, xx, JK_FRAME)
+            paint(y1 + 1, xx, JK_FRAME)
+    # 브리지: 같은 칸, 같은 줄에 눈이 둘이면 그 사이 살색을 테 색으로 (눈 가운데 줄)
+    for cy in range(0, H, CH):
+        for cx in range(0, W, CW):
+            cell = eye[cy:cy + CH, cx:cx + CW]
+            cols = sorted(set(np.nonzero(cell)[1]))
+            if len(cols) >= 2:
+                rows_ = np.nonzero(cell[:, cols[0]])[0]
+                mid = cy + int(rows_[0])      # 렌즈 위쪽 높이에서 잇는다
+                for xx in range(cx + cols[0] + 2, cx + cols[-1] - 1):
+                    paint(mid, xx, JK_FRAME)
     return out
 
 
@@ -489,7 +522,8 @@ def main():
             assert same.all(), (j, i)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(sheet, "RGBA").save(OUT)
-    Image.fromarray(junkyu(sheet), "RGBA").save(OUT.parent / "junkyu.png")
+    Image.fromarray(junkyu(sheet, glasses=False), "RGBA").save(OUT.parent / "junkyu.png")
+    Image.fromarray(junkyu(sheet, glasses=True), "RGBA").save(OUT.parent / "junkyu_glasses.png")
     if "--preview" in sys.argv:
         im = Image.fromarray(sheet, "RGBA")
         bg = Image.new("RGBA", im.size, (148, 141, 132, 255))

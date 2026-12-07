@@ -80,7 +80,7 @@ const ROOMS := {
 		"signs": {
 			"B": [
 				"* 칠판 가득 증명이 적혀 있다.",
-				"* 맨 끝에 초록 분필로 'Q.E.D. - BJ KIM'. 글씨가 좌우로 똑같이 반듯하다. 눈으로 쓴 글씨 같지 않다.",
+				"* 맨 끝에 초록 분필로 'Q.E.D. - KJ BIM'. 글씨가 좌우로 똑같이 반듯하다. 눈으로 쓴 글씨 같지 않다.",
 			],
 			"T": ["* 교탁 위에 초록빛 분필 하나가 놓여 있다.", "* 끝없던 방은 사라졌지만, 꿈은 아니었던 모양이다."],
 			"d": ["* 책상에 누군가 '∅ 왔다 감'이라고 새겨 놓았다."],
@@ -91,6 +91,17 @@ const ROOMS := {
 			"after_boss": [13, 8, 0],
 		},
 		"theme": "school",
+		"actors": [
+			{
+				"id": "jk_glasses",
+				"look": "lost",
+				"event": "jk_item",
+				"item": "glasses",
+				"pos": [22, 8],
+				"solid": false,
+				"unless_flag": "jk_found_glasses",
+			},
+		],
 		"where": {
 			"floor": "5F",
 			"pos": [54, 33],

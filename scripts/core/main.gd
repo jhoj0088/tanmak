@@ -5,6 +5,7 @@ extends Node
 const OverworldScript = preload("res://scripts/world/overworld.gd")
 const BattleScript = preload("res://scripts/battle/battle.gd")
 const DialogueScript = preload("res://scripts/ui/dialogue_box.gd")
+const ProblemBoardScript = preload("res://scripts/ui/problem_board.gd")
 const MenuScript = preload("res://scripts/ui/menu.gd")
 const TitleScript = preload("res://scripts/ui/title.gd")
 const CardScript = preload("res://scripts/ui/card.gd")
@@ -30,6 +31,7 @@ var world: Node2D = null
 var battle_node: Node = null
 var title: Node = null
 var dialogue: Node2D
+var problem: Node2D     # 퍼즐 문제판 (scripts/ui/problem_board.gd)
 var menu: Node2D
 var card: Node2D
 var minimap: Node2D
@@ -62,6 +64,8 @@ func _ready() -> void:
 	ui_layer.add_child(minimap)
 	card = CardScript.new()
 	ui_layer.add_child(card)
+	problem = ProblemBoardScript.new()
+	ui_layer.add_child(problem)
 	dialogue = DialogueScript.new()
 	dialogue.main = self
 	ui_layer.add_child(dialogue)
@@ -183,6 +187,7 @@ func continue_game() -> void:
 
 # ---------------------------------------------------------------- 방
 func _load_room(id: String, spawn: String, pos = null, face := 0) -> void:
+	problem.hide_board()
 	if world:
 		remove_child(world)
 		world.queue_free()
@@ -326,6 +331,7 @@ func show_card(big: String, small: String, sec := 2.6) -> void:
 
 ## 전투를 연다. 게임 오버 뒤 '다시 도전'을 고르면 전투 전 화면(필드)으로 돌아왔다가 처음부터 다시 연다.
 func battle(enemy_id: String) -> String:
+	problem.hide_board()
 	while true:
 		var result: String = await _battle_once(enemy_id)
 		if result != "retry":

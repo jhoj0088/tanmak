@@ -9,7 +9,7 @@ Godot 4.7. **Chapter 1~6과 엔딩 3종(노멀/배드/트루)** 까지 처음부
 2. Godot → **가져오기(Import)** → 저장소 맨 위의 `project.godot` → 편집 → **F5**로 실행.
 3. 자주 고치는 곳
    - 대사·퀴즈: `story/ch1.gd` ~ `story/ch6.gd`, `story/extra.gd` (`say([...])`, `choose(...)` 안의 문장)
-   - 보스 대사·탄막·퀴즈: `scripts/battle/enemies/*.gd` (예: BJ KIM은 `owl.gd`, 천문 선생은 `astro.gd`)
+   - 보스 대사·탄막·퀴즈: `scripts/battle/enemies/*.gd` (예: KJ BIM은 `owl.gd`, 천문 선생은 `astro.gd`)
    - 맵: `tools/world.py` 를 고치고 `python3 tools/world.py` 를 실행하면 `data/rooms_*.gd` 가 다시 만들어진다. (`data/rooms_*.gd` 를 직접 고치면 다음 생성 때 덮어써진다.)
      이어서 `python3 tools/render_halls.py` 로 복도·교실 배경 그림(`assets/halls/*.png`, `assets/rooms/*.png`)을 다시 그린다. (numpy, Pillow 필요)
    - 대사가 너무 길거나 맵 줄이 안 맞는지 검사: `godot --headless -s tools/check_text.gd`

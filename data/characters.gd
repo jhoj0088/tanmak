@@ -15,7 +15,7 @@ const P = preload("res://scripts/art/palette.gd")
 const LIST := {
 	"나머지": {"id": "namoji", "tab": P.LIME_500, "ink": P.DAY_INK},
 	"절규": {"id": "junkyu", "tab": P.BLUE_500},
-	"BJ KIM": {"id": "bjkim", "tab": P.BENCH_500},
+	"KJ BIM": {"id": "bjkim", "tab": P.BENCH_500},
 	"주T": {"id": "jut", "tab": P.WOOD_700},
 	"코어": {"id": "core", "tab": P.VIOLET_500},
 	"교장": {"id": "principal", "tab": P.PILLAR_500, "ink": P.DAY_INK},

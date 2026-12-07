@@ -73,7 +73,7 @@ func run() -> void:
 	await pause(0.3)
 
 	# 초상화가 있는 대사 (역전재판식: 창 위에 선다)
-	main.say(["BJ KIM: 증명되지 않은 것은 지나갈 수 없다.", "나: ...증명하면 되잖아요."])
+	main.say(["KJ BIM: 증명되지 않은 것은 지나갈 수 없다.", "나: ...증명하면 되잖아요."])
 	await pause(1.6)
 	await shot("04b_portrait")
 	await tap("confirm")

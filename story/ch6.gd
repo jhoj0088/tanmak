@@ -290,7 +290,7 @@ func _junkyu_proof() -> void:
 func _allies(final: bool) -> Array:
 	var out: Array = []
 	if Game.flag("owl_spared"):
-		out.append({"effect": "gauge", "line": "* 초록빛 고리를 타고 BJ KIM이 날아와 탄막 사이에 보조선을 그었다! '증명은 혼자 하는 것이 아니다, 지구인.' (폭탄 게이지 가득)"})
+		out.append({"effect": "gauge", "line": "* 초록빛 고리를 타고 KJ BIM이 날아와 탄막 사이에 보조선을 그었다! '증명은 혼자 하는 것이 아니다, 지구인.' (폭탄 게이지 가득)"})
 	if Game.flag("junkyu_happy"):
 		out.append({"effect": "heal", "amount": 30, "line": "* 절규가 문틈으로 뭔가를 던졌다. '이거 먹어! 이번엔 안 잃어버리고 가져왔어!' (HP 30 회복)"})
 	if Game.flag("phage_spared"):

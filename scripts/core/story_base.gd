@@ -14,6 +14,7 @@ extends Node
 ##   await solved("퍼즐 이름")                      퍼즐 정답 보상 (논리 +1, 한 번만)
 ##   phone("메시지 id")                             휴대폰 메시지 도착 (data/phone.gd)
 ##   await memory(["..."])                          화면이 어두워지며 '기억' 장면
+##   board("제목", ["문제 줄", ...], "안내") / board_off()   퍼즐 문제를 한 화면에 띄워 둔다 (선택지는 그 아래)
 
 var main: Node
 
@@ -49,6 +50,15 @@ func give(item: String) -> void:
 func objective(text: String) -> void:
 	Game.objective = text
 	main.toast("목표: " + text)
+
+
+## 퍼즐 문제판: 문제 전체를 화면 위쪽에 띄워 둔다. 대사·선택지를 하는 동안 그대로 남는다.
+func board(title: String, lines: Array, note := "") -> void:
+	main.problem.show_board(title, lines, note)
+
+
+func board_off() -> void:
+	main.problem.hide_board()
 
 
 func sfx(n: String) -> void:

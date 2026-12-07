@@ -480,10 +480,13 @@ const JUNKYU_STYLE := {"hair": Color(0.32, 0.22, 0.14), "coat": Color(0.55, 0.57
 
 
 ## 절규: art/chars/junkyu.png (주인공과 같은 24×32 칸, 화면 2배. tools/player_pixels.py 가 만든다)
+##   처음엔 안경을 잃어버린 모습, 안경을 돌려주면(jk_back_glasses) junkyu_glasses.png
 ##   facing 0 아래 / 1 위 / 2 왼쪽 / 3 오른쪽. 그림 파일이 없으면 예전의 코드 그림으로.
 const JUNKYU_SHEET := "res://art/chars/junkyu.png"
+const JUNKYU_GLASSES_SHEET := "res://art/chars/junkyu_glasses.png"   # 안경을 돌려준 뒤 (jk_back_glasses)
 const Pal = preload("res://scripts/art/palette.gd")
 static var _junkyu_tex: Texture2D
+static var _junkyu_glasses_tex: Texture2D
 static func draw_junkyu(ci: CanvasItem, facing: int, t: float, worried := true) -> void:
 	if not ResourceLoader.exists(JUNKYU_SHEET):
 		var st: Dictionary = JUNKYU_STYLE.duplicate()
@@ -493,7 +496,8 @@ static func draw_junkyu(ci: CanvasItem, facing: int, t: float, worried := true) 
 	# 지역 변수로만 잡으면 그리기 전에 텍스처가 풀려 하얀 네모로 나온다: 정적 변수에 붙잡아 둔다
 	if _junkyu_tex == null:
 		_junkyu_tex = load(JUNKYU_SHEET)
-	var tex: Texture2D = _junkyu_tex
+		_junkyu_glasses_tex = load(JUNKYU_GLASSES_SHEET) if ResourceLoader.exists(JUNKYU_GLASSES_SHEET) else _junkyu_tex
+	var tex: Texture2D = _junkyu_glasses_tex if Game.flag("jk_back_glasses") else _junkyu_tex
 	# 그림자 (주인공과 같은 2픽셀 격자)
 	ci.draw_rect(Rect2(-10, -2, 20, 4), Color(Pal.NIGHT_950, 0.28))
 	ci.draw_rect(Rect2(-6, -4, 12, 8), Color(Pal.NIGHT_950, 0.18))
@@ -691,7 +695,7 @@ static func draw_swan(ci: CanvasItem, pos: Vector2, t: float, s: float, flash :=
 		ci.draw_line(pos + Vector2(x - 8, 36 + i * 5) * s, pos + Vector2(x + 8, 36 + i * 5) * s, _c(Color(0.6, 0.8, 1.0, 0.5), wf, alpha), 1.5)
 
 
-## 외계인 선생 BJ KIM (1챕터 보스): 안드로메다 237번 행성. 시각이 없어 눈이 없다. 커다란 머리, ∀·∃ 더듬이, 정장에 분필
+## 외계인 선생 KJ BIM (1챕터 보스): 안드로메다 237번 행성. 시각이 없어 눈이 없다. 커다란 머리, ∀·∃ 더듬이, 정장에 분필
 static func draw_alien(ci: CanvasItem, pos: Vector2, t: float, s: float, flash := 0.0, alpha := 1.0, mood := 0) -> void:
 	var wf := flash > 0.0
 	var skin := _c(Color(0.62, 0.86, 0.7), wf, alpha)
@@ -731,7 +735,7 @@ static func draw_alien(ci: CanvasItem, pos: Vector2, t: float, s: float, flash :
 	ci.draw_circle(Vector2(24, -98), 8, _c(Color(0.6, 1.0, 0.9, 0.35 * gl), wf, alpha))
 	ci.draw_string(Game.font, Vector2(-31, -92), "∀", HORIZONTAL_ALIGNMENT_CENTER, 14, Game.FS, glow)
 	ci.draw_string(Game.font, Vector2(17, -92), "∃", HORIZONTAL_ALIGNMENT_CENTER, 14, Game.FS, glow)
-	# 눈이 없다 (BJ KIM 은 시각이 없다). 대신 더듬이에서 소리처럼 퍼지는 감지 물결과, 얼굴 가운데의 옅은 대칭축
+	# 눈이 없다 (KJ BIM 은 시각이 없다). 대신 더듬이에서 소리처럼 퍼지는 감지 물결과, 얼굴 가운데의 옅은 대칭축
 	for k in 3:
 		var ph := fmod(t * 0.9 + k / 3.0, 1.0)
 		ci.draw_arc(Vector2(0, -98), 14 + ph * 46, PI * 1.15, PI * 1.85, 16, _c(Color(0.6, 1.0, 0.9, 0.4 * (1.0 - ph)), wf, alpha), 1.5)

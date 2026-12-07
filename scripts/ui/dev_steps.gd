@@ -26,7 +26,7 @@ const STEPS := [
 		"obj": "방 깊은 곳에서 방의 주인을 찾자."},
 	{"n": "1장 · 수열의 징검다리", "ch": 1, "keys": ["forest4_intro", "seq_open_0", "seq_open_1", "seq_open_2"], "at": ["forest_4", "from_forest2"],
 		"obj": "징검다리의 빈칸을 채워 방 깊은 곳으로 건너가자."},
-	{"n": "1장 · 보스: 외계인 BJ KIM", "ch": 1, "keys": ["owl_done", "cert_math", "owl_spared"], "at": ["forest_3", "from_forest2"],
+	{"n": "1장 · 보스: 외계인 KJ BIM", "ch": 1, "keys": ["owl_done", "cert_math", "owl_spared"], "at": ["forest_3", "from_forest2"],
 		"obj": "방 깊은 곳에서 방의 주인을 찾자."},
 	{"n": "1장 끝 · 중앙 홀 계단으로", "ch": 1, "keys": ["ch1_clear"], "at": ["f5_hall", "from_math"],
 		"obj": "중앙 홀 계단으로 4층에 내려가자."},
