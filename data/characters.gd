@@ -36,6 +36,8 @@ const LIST := {
 	"휴지통": {"id": "trash", "tab": P.WALL_500, "ink": P.DAY_INK},
 	"개구리 #7": {"id": "frog", "tab": P.LIME_700},
 	"졸업한 선배": {"id": "ghost_senior", "tab": P.VIOLET_300},
+	"학생부 선생": {"id": "hakbu", "tab": P.SIGNAL},
+	"여학생": {"id": "girl", "tab": P.PEACH_500, "ink": P.DAY_INK},
 	"???": {"id": "unknown", "tab": P.DAY_MUTED},
 }
 

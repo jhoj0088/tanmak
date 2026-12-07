@@ -25,6 +25,7 @@ func _ready() -> void:
 	_sfx["wrong"] = _tone(220.0, 0.3, 0.25, "square", -300.0)
 	_sfx["save"] = _tone(780.0, 0.4, 0.2, "sine", 600.0)
 	_sfx["warn"] = _tone(1100.0, 0.08, 0.15, "square")
+	_sfx["scream"] = _tone(1300.0, 0.7, 0.22, "square", 700.0)   # 이스터 에그: 여학생 비명
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		add_child(p)

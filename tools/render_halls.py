@@ -72,7 +72,7 @@ C = {
     "edge": hx("d2cbbb"), "edged": hx("8c8579"),
 }
 
-FLOOR_CHARS = set(".^Jpv SofgPls*_x")       # 바닥 위에 놓인 것 (그 칸은 바닥으로 그린다)
+FLOOR_CHARS = set(".^Jpv SofgPls*_xWdkmTGZcet")   # WdkmTGZcet = 5층 공학실 물건       # 바닥 위에 놓인 것 (그 칸은 바닥으로 그린다)
 OPEN_CHARS = set("an")                       # 중앙 홀의 뚫린 곳과 난간 (바닥 높이)
 
 
@@ -658,17 +658,29 @@ def shadow(p, X, Y, w, h, a=0.28):
     p.img.paste(Image.fromarray(reg.astype(np.uint8)), (X, Y))
 
 
-def pillar(p, X, Y):
-    """노란 원기둥: 원통 음영 5단, 아래 검정 띠, 바닥에 비친 노란 빛 (사진 092701)"""
+def pillar(p, X, Y, blue=False):
+    """노란 원기둥: 원통 음영 5단, 아래 검정 띠, 바닥에 비친 노란 빛 (사진 092701)
+    blue = 5층 옥상 계단 옆 파란 기둥 ('↑ 천문대 6F' 안내, 사진 211033)"""
     shadow(p, X - 2, Y + 18, 36, 16, 0.4)
-    p.glow(X + 16, Y + 40, 12, 14, C["pillar"], 0.35)
+    base = hx("2f6fd0") if blue else C["pillar"]
+    p.glow(X + 16, Y + 40, 12, 14, base, 0.35)
     top, bot = Y - 52, Y + 24
-    cols = [C["pillarm"], C["pillarl"], C["pillarl"], C["pillar"], C["pillar"], C["pillar"], C["pillarm"], C["pillard"], C["pillardd"]]
+    if blue:
+        cols = [hx("4a86e0"), hx("6fa4ee"), hx("6fa4ee"), base, base, base, hx("2a62bc"), hx("22509c"), hx("1a3e7a")]
+    else:
+        cols = [C["pillarm"], C["pillarl"], C["pillarl"], C["pillar"], C["pillar"], C["pillar"], C["pillarm"], C["pillard"], C["pillardd"]]
     xs = [2, 4, 7, 10, 14, 18, 22, 26, 28, 30]
     for i, col in enumerate(cols):
         p.rect(X + xs[i], top, xs[i + 1] - xs[i], bot - top, col)
-    p.ell(X + 2, top - 5, X + 29, top + 5, C["pillarl"])
-    p.ell(X + 5, top - 3, X + 26, top + 3, light(C["pillarl"], 0.3))
+    p.ell(X + 2, top - 5, X + 29, top + 5, cols[1])
+    p.ell(X + 5, top - 3, X + 26, top + 3, light(cols[1], 0.3))
+    if blue:
+        # 흰 안내판: 위 화살표 + '천문대 6F' 글씨 줄
+        p.rect(X + 6, Y - 30, 20, 16, hx("f8f8f4"))
+        p.rect(X + 6, Y - 30, 20, 1, hx("ffffff"))
+        p.poly([(X + 16, Y - 28), (X + 11, Y - 23), (X + 21, Y - 23)], hx("22305b"))
+        p.rect(X + 15, Y - 23, 3, 4, hx("22305b"))
+        p.rect(X + 9, Y - 18, 14, 2, hx("22305b"))
     # 검정 띠
     p.rect(X + 2, Y + 14, 28, 10, hx("26262b"))
     p.ell(X + 2, Y + 18, X + 29, Y + 29, hx("26262b"))
@@ -1189,7 +1201,7 @@ def render(hid, info, plan):
             c = hl.c(x, y)
             X, Y = x * T, y * T
             if c == "J":
-                pillar(p, X, Y)
+                pillar(p, X, Y, blue=(hl.n == 5 and (x, y) == (78, 33)))
             elif c == "p":
                 plant(p, X, Y)
             elif c == "l":
@@ -1210,6 +1222,28 @@ def render(hid, info, plan):
                 bear(p, X, Y)
             elif c == "s":
                 pingpong(p, X, Y)
+            elif c == "W":
+                partition(p, X, Y, hl.c(x, y - 1) != "W", hl.c(x, y + 1) != "W")
+            elif c == "d":
+                work_table(p, X, Y, hl.c(x - 1, y) != "d", hl.c(x + 1, y) != "d")
+            elif c == "k":
+                parts_shelf(p, X, Y, hl.c(x, y - 1) != "k")
+            elif c == "m":
+                printer3d(p, X, Y)
+            elif c == "T":
+                board_stand(p, X, Y)
+            elif c == "G":
+                robot_frame(p, X, Y)
+            elif c == "Z":
+                laser_cutter(p, X, Y)
+            elif c == "c":
+                plinth(p, X, Y)
+            elif c == "e":
+                lean_canvas(p, X, Y)
+            elif c == "t":
+                big_telescope(p, X, Y)
+    if hl.n == 5:
+        string_lights(p, hl)
     return p.img
 
 
@@ -1589,6 +1623,186 @@ def telescope(p, X, Y):
     p.line(X + 6, Y + 6, X + 28, Y - 14, hx("e9e9e6"), 7)
     p.line(X + 6, Y + 6, X + 28, Y - 14, hx("c4c8cc"), 1)
     p.rect(X + 26, Y - 17, 5, 5, hx("2a2b30"))
+
+
+def big_telescope(p, X, Y):
+    """난간 옆 흰 굴절 망원경 (삼각대, 사진 211154)"""
+    shadow(p, X - 2, Y + 20, 36, 10, 0.3)
+    for dx in (2, 16, 30):
+        p.line(X + 16, Y - 2, X + dx, Y + 28, hx("3a3d44"), 2)
+    p.rect(X + 13, Y - 6, 6, 6, hx("2a2b30"))
+    p.line(X + 2, Y + 2, X + 30, Y - 22, hx("e9e9e6"), 9)
+    p.line(X + 2, Y - 2, X + 30, Y - 26, hx("ffffff"), 1)
+    p.line(X + 4, Y + 5, X + 30, Y - 17, hx("b8bcc2"), 1)
+    p.rect(X + 27, Y - 28, 7, 8, hx("2a2b30"))
+    p.rect(X, Y, 5, 5, hx("2a2b30"))
+    p.rect(X + 10, Y - 12, 6, 3, hx("2f6fd0"))
+
+
+def string_lights(p, hl):
+    """5층: 세모 난간 빗변을 따라 감긴 꼬마전구 줄 (사진 211154, 211203)"""
+    (ax, ay), _, (cx, cy) = hl.TRI
+    x0, y0 = ax * T + 14, ay * T + 12
+    x1, y1 = (cx + 1) * T - 4, (cy + 1) * T - 16
+    n = int(math.hypot(x1 - x0, y1 - y0) / 9)
+    for i in range(n + 1):
+        t = i / n
+        x = x0 + (x1 - x0) * t
+        y = y0 + (y1 - y0) * t + 2 * math.sin(i * 1.3)
+        if i < n:
+            nx_ = x0 + (x1 - x0) * (i + 1) / n
+            ny_ = y0 + (y1 - y0) * (i + 1) / n + 2 * math.sin((i + 1) * 1.3)
+            p.line(int(x), int(y), int(nx_), int(ny_), hx("4a4436"))
+        p.glow(int(x), int(y) + 2, 9, 8, hx("ffd88a"), 0.45)
+        p.rect(int(x) - 1, int(y), 3, 3, hx("fff6d0") if i % 2 else hx("ffc850"))
+
+
+def partition(p, X, Y, top_end, bot_end):
+    """공학실 남색 칸막이 (세로로 이어진 판). 위에서 보면 얇고 높은 띠."""
+    shadow(p, X + 18, Y, 10, T, 0.25)
+    y0 = Y - 30 if top_end else Y - 30
+    p.rect(X + 10, y0, 12, T, hx("26386e"))
+    p.rect(X + 10, y0, 2, T, hx("8a8e94"))
+    p.rect(X + 20, y0, 2, T, hx("8a8e94"))
+    p.rect(X + 12, y0, 2, T, hx("3a5090"))
+    if top_end:
+        p.rect(X + 12, y0 - 2, 8, 3, hx("4a62a8"))
+    if bot_end:
+        p.rect(X + 12, Y + 2, 8, 26, hx("26386e"))
+        p.rect(X + 12, Y + 2, 2, 26, hx("3a5090"))
+        p.rect(X + 11, Y + 26, 10, 3, hx("8a8e94"))
+    h = hsh(X, Y, 7)
+    for k in range(2):
+        if (h >> k) & 1:
+            p.rect(X + 13, y0 + 6 + k * 12, 5, 5, [hx("f6e05a"), hx("f29ac0"), hx("8fd8f0")][(h >> (k + 2)) % 3])
+
+
+def work_table(p, X, Y, first, last):
+    """공학실 작업대: 흰 상판(가로로 이어짐), 회색 다리, 공구·회로·글루건"""
+    shadow(p, X, Y + 18, T, 10, 0.3)
+    p.rect(X, Y + 2, T, 16, hx("ecebe6"))
+    p.rect(X, Y + 2, T, 2, hx("ffffff"))
+    p.rect(X, Y + 17, T, 3, hx("b8b8b2"))
+    if first:
+        p.rect(X + 2, Y + 20, 3, 10, hx("8a8e94"))
+    if last:
+        p.rect(X + T - 5, Y + 20, 3, 10, hx("8a8e94"))
+    k = (X // T * 3 + Y // T) % 4
+    for sx in (6, 20):          # 남색 의자 (사진: 작업대 둘레 바퀴 의자)
+        p.rect(X + sx, Y + 24, 8, 6, hx("2a3a70"))
+        p.rect(X + sx, Y + 24, 8, 1, hx("4a5a98"))
+    if k == 0:      # 아두이노 회로 + 점퍼선
+        p.rect(X + 6, Y + 6, 12, 8, hx("1f7a8c"))
+        p.rect(X + 8, Y + 8, 4, 3, hx("2a2b30"))
+        p.line(X + 18, Y + 8, X + 26, Y + 12, hx("e84a3a"))
+        p.line(X + 18, Y + 10, X + 25, Y + 15, hx("3a8ae8"))
+    elif k == 1:    # 글루건 + 니퍼
+        p.rect(X + 5, Y + 7, 12, 4, hx("2fa860"))
+        p.rect(X + 13, Y + 10, 3, 5, hx("2fa860"))
+        p.line(X + 21, Y + 6, X + 27, Y + 13, hx("e85a3a"), 2)
+        p.line(X + 27, Y + 6, X + 21, Y + 13, hx("e85a3a"), 2)
+    elif k == 2:    # 필라멘트 스풀
+        p.ell(X + 8, Y + 4, X + 22, Y + 16, hx("e8b84a"))
+        p.ell(X + 13, Y + 8, X + 17, Y + 12, hx("6a6e75"))
+    else:           # 노트북
+        p.rect(X + 7, Y + 4, 18, 11, hx("3a3d44"))
+        p.rect(X + 9, Y + 5, 14, 7, hx("6fb4e8"))
+        p.rect(X + 6, Y + 14, 20, 2, hx("8a8e94"))
+
+
+def parts_shelf(p, X, Y, top_end):
+    """부품 서랍장 (흰 틀에 작은 투명 서랍들). 맨 위 칸에 빨간 로켓 모형과 흰 헬멧 (사진 211009)"""
+    shadow(p, X, Y + 20, T, 10, 0.3)
+    p.rect(X + 2, Y - 20, 28, 48, hx("dcdcd6"))
+    p.rect(X + 2, Y - 20, 28, 2, hx("f4f4f0"))
+    for r in range(5):
+        for c in range(3):
+            xx, yy = X + 4 + c * 9, Y - 16 + r * 9
+            p.rect(xx, yy, 7, 7, hx("b9c4cc"))
+            p.rect(xx + 2, yy + 2, 3, 2, [hx("e85a4a"), hx("3a6ad8"), hx("e8b84a"), hx("2fa860"), hx("8a8e94")][(r + c * 2 + hsh(X, Y)) % 5])
+    if top_end:
+        # 로켓
+        p.rect(X + 6, Y - 40, 5, 20, hx("e84a3a"))
+        p.poly([(X + 6, Y - 40), (X + 8, Y - 46), (X + 11, Y - 40)], hx("f4f4f0"))
+        p.poly([(X + 4, Y - 22), (X + 6, Y - 28), (X + 6, Y - 20)], hx("2a2b30"))
+        p.poly([(X + 13, Y - 22), (X + 11, Y - 28), (X + 11, Y - 20)], hx("2a2b30"))
+        # 헬멧
+        p.ell(X + 15, Y - 32, X + 29, Y - 18, hx("f4f4f0"))
+        p.rect(X + 18, Y - 27, 9, 4, hx("2a3040"))
+
+
+def board_stand(p, X, Y):
+    """바퀴 달린 이동식 화이트보드 (사진 211017)"""
+    shadow(p, X, Y + 22, T, 8, 0.25)
+    p.rect(X + 4, Y - 4, 2, 30, hx("8a8e94"))
+    p.rect(X + 26, Y - 4, 2, 30, hx("8a8e94"))
+    p.rect(X + 2, Y + 26, 28, 2, hx("6a6e75"))
+    p.rect(X + 1, Y + 28, 3, 3, hx("2a2b30"))
+    p.rect(X + 28, Y + 28, 3, 3, hx("2a2b30"))
+    p.rect(X + 1, Y - 26, 30, 26, hx("c4c8cc"))
+    p.rect(X + 2, Y - 25, 28, 24, hx("fbfbf8"))
+    p.line(X + 5, Y - 20, X + 14, Y - 20, hx("2a4a9a"))
+    p.line(X + 5, Y - 16, X + 20, Y - 16, hx("2a4a9a"))
+    p.line(X + 6, Y - 8, X + 12, Y - 13, hx("d83a3a"))
+    p.line(X + 12, Y - 13, X + 20, Y - 6, hx("d83a3a"))
+    p.ell(X + 21, Y - 12, X + 27, Y - 6, hx("2a2b30"))
+
+
+def robot_frame(p, X, Y):
+    """알루미늄 프레임 로봇 뼈대 (바퀴 네 개 + 카메라)"""
+    shadow(p, X, Y + 18, T, 10, 0.3)
+    al, ald = hx("c8ccd2"), hx("8a9098")
+    p.rect(X + 3, Y + 6, 26, 3, al)
+    p.rect(X + 3, Y + 18, 26, 3, al)
+    p.rect(X + 3, Y + 6, 3, 15, ald)
+    p.rect(X + 26, Y + 6, 3, 15, ald)
+    p.rect(X + 14, Y - 14, 3, 22, al)
+    p.rect(X + 10, Y - 20, 11, 7, hx("2a2b30"))
+    p.ell(X + 13, Y - 19, X + 18, Y - 14, hx("5ab4e8"))
+    for wx, wy in ((X + 1, Y + 4), (X + 25, Y + 4), (X + 1, Y + 17), (X + 25, Y + 17)):
+        p.rect(wx, wy, 6, 8, hx("2a2b30"))
+        p.rect(wx + 2, wy + 3, 2, 2, hx("e8b84a"))
+    p.rect(X + 10, Y + 10, 12, 6, hx("1f7a8c"))
+
+
+def plinth(p, X, Y):
+    """하얀 전시 받침대 + 골판지 공학 작품 (사진 211200)"""
+    shadow(p, X, Y + 20, T, 10, 0.3)
+    h = hsh(X, Y, 11)
+    top = Y - 2 - (h % 3) * 4
+    p.rect(X + 2, top, 28, Y + 28 - top, hx("f2f2ee"))
+    p.rect(X + 2, top, 28, 3, hx("ffffff"))
+    p.rect(X + 27, top, 3, Y + 28 - top, hx("d6d6d0"))
+    cb, cbd = hx("c89a5a"), hx("8a6434")
+    k = h % 3
+    if k == 0:      # 걷는 로봇 (상자 몸통 + 다리)
+        p.rect(X + 7, top - 18, 16, 10, cb)
+        p.rect(X + 13, top - 16, 5, 4, hx("2a2b30"))
+        for lx in (8, 13, 18):
+            p.line(X + lx, top - 8, X + lx - 2, top, cbd, 2)
+    elif k == 1:    # 톱니바퀴 시계
+        p.ell(X + 7, top - 20, X + 25, top - 2, cb)
+        p.ell(X + 12, top - 15, X + 20, top - 7, cbd)
+        for a in range(8):
+            ang = a * math.pi / 4
+            p.rect(int(X + 16 + 10 * math.cos(ang)) - 1, int(top - 11 + 10 * math.sin(ang)) - 1, 3, 3, cbd)
+    else:           # 골판지 망원경
+        p.line(X + 8, top - 2, X + 16, top - 12, cbd, 2)
+        p.line(X + 24, top - 2, X + 16, top - 12, cbd, 2)
+        p.line(X + 8, top - 10, X + 26, top - 20, cb, 5)
+
+
+def lean_canvas(p, X, Y):
+    """벽에 기대 세운 큰 추상화 캔버스 (사진 211206)"""
+    shadow(p, X, Y + 20, T, 10, 0.3)
+    p.poly([(X + 3, Y + 28), (X + 7, Y - 22), (X + 31, Y - 20), (X + 29, Y + 28)], hx("f4f2ea"))
+    h = hsh(X, Y, 5)
+    pal = [hx("e85a4a"), hx("3a6ad8"), hx("8bc36a"), hx("f2c94a"), hx("b05ad8"), hx("2fb4b0")]
+    for k in range(9):
+        xx = X + 7 + (h >> k) % 18
+        yy = Y - 16 + ((h >> (k + 3)) % 38)
+        p.ell(xx, yy, xx + 6 + k % 3 * 2, yy + 5 + k % 2 * 3, pal[(h + k) % 6])
+    p.line(X + 3, Y + 28, X + 7, Y - 22, hx("c8b896"))
 
 
 def goal(p, X, Y):

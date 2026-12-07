@@ -45,14 +45,14 @@ ENEMY_NAMES = {
     "curry": "중간 보스: 카레 냄비", "alarm": "알람 시계", "washer": "세탁기", "jut": "보스: 주T",
     "meteor": "유성우", "lamp": "광해 가로등", "astro": "보스: 천문 선생", "trash": "휴지통",
     "core": "보스: 코어", "frog": "개구리 #7", "principal": "최종 보스: 교장", "exam": "시험지",
-    "flask": "플라스크",
+    "flask": "플라스크", "hakbu": "숨은 보스: 학생부 선생",
 }
 ENEMY_ORDER = ["empty_set", "venn", "swan", "infinity", "owl", "redpen", "mirror",
                "flies", "butterfly", "virus", "enzyme", "phage",
                "photon", "prism", "lens", "curry",
                "alarm", "washer", "jut",
                "meteor", "lamp", "astro",
-               "trash", "core", "frog", "principal", "exam", "flask"]
+               "trash", "core", "frog", "principal", "exam", "flask", "hakbu"]
 
 
 def code_part(line: str) -> str:

@@ -39,6 +39,8 @@ const LIST := {
 	"meteor": "res://scripts/battle/enemies/meteor.gd",
 	"lamp": "res://scripts/battle/enemies/lamp.gd",
 	"astro": "res://scripts/battle/enemies/astro.gd",
+	# 이스터 에그: 여자 화장실
+	"hakbu": "res://scripts/battle/enemies/hakbu.gd",
 }
 
 
