@@ -89,6 +89,7 @@ func _draw() -> void:
 			draw_rect(Rect2(mx - 2 - i * 2, FIELD.end.y - 6 + i * 2, 4 + i * 4, 2), th["signal"])
 	if b.mode == "talk":
 		_draw_bubble(f)
+	b.draw_dev_pop(self)      # 개발자 모드: 전투 개발 메뉴 (battle.gd)
 
 
 # ---------------------------------------------------------------- 공통 조각

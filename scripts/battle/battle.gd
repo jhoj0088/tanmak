@@ -136,6 +136,11 @@ var beat_i := 0
 var beat_hit := false
 var beat_frac := 0.0
 var dev_autowin := false       # 개발자 모드 F4: 다음 내 차례에 바로 살려 주고 끝낸다
+var dev_autokill := false      # 개발자 메뉴 '바로 이기기': 다음 내 차례에 처치로 끝낸다
+var dev_autoflee := false      # 개발자 메뉴 '도망치기': 다음 내 차례에 도망으로 끝낸다
+var dev_pop := false           # 전투 개발 메뉴 (F1 / 휴대폰 '개발')
+var dev_sel := 0
+const DEV_OPTS := ["바로 이기기 (처치)", "바로 화해 (살려 주기)", "도망치기 (전투 없이 나가기)", "적 HP 1", "살려 줄 수 있게", "닫기"]
 var force_end := ""            # 적 스크립트가 "spared" 를 넣으면 전투가 그 결과로 끝난다
 var ui_hide := {}              # 최종전 연출: "hp", "gauge", "border" 를 넣으면 그 UI 가 사라진다
 var hits_this_attack := 0
@@ -238,6 +243,13 @@ func _battle_loop() -> String:
 
 
 func _player_turn() -> String:
+	if dev_autokill:
+		enemy.hp = 0
+		await _kill()
+		return "killed"
+	if dev_autoflee:
+		await say(["* [개발] 전투에서 빠져나왔다."])
+		return "fled"
 	if dev_autowin:
 		await _spare()
 		return "spared"
@@ -246,6 +258,13 @@ func _player_turn() -> String:
 		if b == -2:
 			await _spare()
 			return "spared"
+		if b == -3:
+			enemy.hp = 0
+			await _kill()
+			return "killed"
+		if b == -4:
+			await say(["* [개발] 전투에서 빠져나왔다."])
+			return "fled"
 		match b:
 			0:
 				# 계속 전투: 바로 다음 패턴으로
@@ -529,9 +548,29 @@ func laser(from: Vector2, angle: float, warn: float, active: float, width: float
 	return l
 
 
-## 개발자 모드: F2 = 지금 바로 살려 줄 수 있게, F3 = 적 HP 를 1로
+## 개발자 모드: F1 = 전투 개발 메뉴, F2 = 지금 바로 살려 줄 수 있게, F3 = 적 HP 를 1로, F4 = 바로 끝내기(화해)
 func _dev_keys() -> void:
 	if not Game.dev or enemy == null:
+		return
+	if dev_pop:
+		var n := DEV_OPTS.size()
+		if Input.is_action_just_pressed("move_up"):
+			dev_sel = (dev_sel - 1 + n) % n
+			Snd.play("move")
+		elif Input.is_action_just_pressed("move_down"):
+			dev_sel = (dev_sel + 1) % n
+			Snd.play("move")
+		elif Input.is_action_just_pressed("dev") or Input.is_action_just_pressed("cancel"):
+			dev_pop = false
+		elif Input.is_action_just_pressed("confirm"):
+			dev_pop = false
+			input_frame = Engine.get_process_frames()     # 같은 Z 가 메뉴 단추로 넘어가지 않게
+			_dev_do(dev_sel)
+		return
+	if Input.is_action_just_pressed("dev") and mode in ["menu", "attack", "talk", "text", "list"]:
+		dev_pop = true
+		dev_sel = 0
+		Snd.play("select")
 		return
 	if Input.is_action_just_pressed("dev_spare"):
 		enemy.spareable = true
@@ -550,6 +589,52 @@ func _dev_keys() -> void:
 		Snd.play("correct")
 		if mode == "menu":
 			step.emit(-2)   # 메뉴에서 기다리는 중이면 바로 '살려 주기'로
+
+
+## 전투 개발 메뉴에서 고른 것
+func _dev_do(i: int) -> void:
+	match i:
+		0, 1, 2:
+			if i == 0:
+				dev_autokill = true
+			elif i == 1:
+				dev_autowin = true
+				enemy.spareable = true
+			else:
+				dev_autoflee = true
+			bullets.clear()
+			lasers.clear()
+			Snd.play("correct")
+			if mode == "attack":
+				attack_t = attack_len
+			elif mode == "menu":
+				step.emit([-3, -2, -4][i])
+		3:
+			enemy.hp = mini(enemy.hp, 1)
+			Snd.play("correct")
+		4:
+			enemy.spareable = true
+			Snd.play("correct")
+
+
+## 전투 개발 메뉴 그리기. 전장은 절반 해상도라 글자가 뭉개지므로 battle_hud.gd 가 자기 _draw 에서 부른다 (ci = HUD)
+func draw_dev_pop(ci: CanvasItem) -> void:
+	if not Game.dev or mode == "done":
+		return
+	var f: Font = Game.font
+	if not dev_pop:
+		ci.draw_string(f, Vector2(FIELD.position.x + 8, FIELD.end.y - 10), "F1 개발", HORIZONTAL_ALIGNMENT_LEFT, -1, Game.FS, Color(P.PAPER, 0.45))
+		return
+	var r := Rect2(FIELD.position.x + 14, FIELD.position.y + 120, FIELD.size.x - 28, 44 + DEV_OPTS.size() * 30)
+	ci.draw_rect(r, Color(P.NIGHT_950, 0.94))
+	ci.draw_rect(r, P.UI_INK, false, 2)
+	ci.draw_string(f, r.position + Vector2(12, 26), "[개발] 전투  (Z 고르기 · X 닫기)", HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, Game.FS, P.UI_SIGNAL)
+	for k in DEV_OPTS.size():
+		var y := r.position.y + 62 + k * 30
+		var on := k == dev_sel
+		if on:
+			Kit.heart(ci, Vector2(r.position.x + 10, y - 13), P.UI_SIGNAL)
+		ci.draw_string(f, Vector2(r.position.x + 32, y), DEV_OPTS[k], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 40, Game.FS, P.PILLAR_300 if on else P.PAPER)
 
 
 ## 하트에게 피해를 준다 (무적 시간 중이면 무시)
@@ -651,6 +736,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	_update_views()
 	_dev_keys()
+	if dev_pop:
+		return          # 개발 메뉴가 열려 있는 동안 전투는 멈춘다
 	_update_beat(delta)
 
 	match mode:
@@ -1023,6 +1110,8 @@ func _draw() -> void:
 
 # ---------------------------------------------------------------- 그림 불러오기
 ## art/battle_ui/ 의 그림 한 장. px2 폴더에 같은 이름이 있으면 그것(2배 픽셀 원본)을 쓴다. 한 번 읽은 것은 다시 읽지 않는다.
+
+
 func tex(n: String) -> Texture2D:
 	if not _tex.has(n):
 		if ResourceLoader.exists(ART_PX2 + n + ".png"):

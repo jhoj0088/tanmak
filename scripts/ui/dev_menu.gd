@@ -5,9 +5,11 @@ extends Node2D
 ##   - 무적 · 빠르게 걷기 · 벽 통과 · 정보 표시 (켜고 끄기)
 ##   - HP 가득 + 레벨 업, 논리·감성 +5, 모든 인증, 여기서 저장
 ##   - 진행 단계: 이야기를 한 단계씩 고르거나 넘긴다 (scripts/ui/dev_steps.gd)
-## 단축키: 필드에서 F4 = 다음 단계, F5 = 이전 단계
+##   - 층으로 순간이동: 1~5층 복도(중앙 홀 계단 앞), 옥상 천문대, 기숙사
+## 단축키: 필드에서 F4 = 다음 단계, F5 = 이전 단계, PageUp/F6 = 위층, PageDown/F7 = 아래층
 ##         이야기 중 F4 = 남은 대사 건너뛰기 (선택지는 지금 고른 것으로)
-##         전투 중 F2 = 지금 바로 살려 줄 수 있게, F3 = 적 HP 1, F4 = 전투 바로 끝내기 (battle.gd 의 _dev_keys)
+##         전투 중 F1(휴대폰 '개발') = 전투 개발 메뉴 (바로 이기기 / 바로 화해 / 도망 / 적 HP 1)
+##                F2 = 지금 바로 살려 줄 수 있게, F3 = 적 HP 1, F4 = 전투 바로 끝내기(화해) (battle.gd 의 _dev_keys)
 ## 개발자 모드 자체는 타이틀 화면의 '개발자 모드' 또는 실행 인자 `-- dev` 로 켠다.
 const P = preload("res://scripts/art/palette.gd")
 const Rooms = preload("res://data/rooms.gd")
@@ -23,6 +25,18 @@ const CHAPTERS := [
 	["5장 천문대 (5층 옥상 계단)", 5, ["cert_dorm", "jut_done"], "f5_hall", "from_stairs"],
 	["6장 서버실 · 교장실 (2층)", 6, ["ch5_started", "roof_intro", "cert_astro", "astro_done"], "f2_hall", "from_up"],
 ]
+
+## 층으로 순간이동: [보이는 글자, 방, 칸(복도는 중앙 홀 계단 앞) 또는 null(그 방의 처음 자리)]
+const FLOORS := [
+	["1층 복도 (중앙 홀)", "f1_hall", Vector2i(84, 33)],
+	["2층 복도 (중앙 홀)", "f2_hall", Vector2i(84, 33)],
+	["3층 복도 (중앙 홀)", "f3_hall", Vector2i(84, 33)],
+	["4층 복도 (중앙 홀)", "f4_hall", Vector2i(84, 33)],
+	["5층 복도 (중앙 홀)", "f5_hall", Vector2i(84, 33)],
+	["옥상 천문대", "roof", null],
+	["기숙사", "dorm_hall", null],
+]
+const FLOOR_ORDER := ["f1_hall", "f2_hall", "f3_hall", "f4_hall", "f5_hall", "roof"]
 
 var main: Node
 var open := false
@@ -55,6 +69,10 @@ func _process(_delta: float) -> void:
 			goto_step(Steps.current() + 1)
 		elif free and Input.is_action_just_pressed("dev_prev"):
 			goto_step(Steps.current() - 1)
+		elif free and Input.is_action_just_pressed("dev_up"):
+			_floor_step(1)
+		elif free and Input.is_action_just_pressed("dev_down"):
+			_floor_step(-1)
 		return
 	if Engine.get_process_frames() == open_frame:
 		return
@@ -112,6 +130,7 @@ func _show(p: String) -> void:
 				["자유 이동 (모든 층·문 열림): " + _onoff(Game.dev_open), "open"],
 				["진행 단계... (지금: %d. %s)" % [Steps.current() + 1, Steps.STEPS[Steps.current()]["n"]], "page:steps"],
 				["다음 단계로 넘기기  (F4)", "next"], ["이전 단계로 되돌리기  (F5)", "prev"],
+				["층으로 순간이동...  (PgUp/PgDn)", "page:floors"],
 				["방으로 이동...", "page:rooms"], ["챕터로 건너뛰기...", "page:chapters"], ["전투 시작...", "page:battles"],
 				["무적: " + _onoff(Game.dev_god), "god"], ["빠르게 걷기: " + _onoff(Game.dev_fast), "fast"],
 				["벽 통과: " + _onoff(Game.dev_noclip), "noclip"], ["정보 표시: " + _onoff(Game.dev_info), "info"],
@@ -131,6 +150,9 @@ func _show(p: String) -> void:
 				list.append(["%s%2d. %s" % [mark, i + 1, Steps.STEPS[i]["n"]], "step:%d" % i])
 			sel = cur
 			top = maxi(0, cur - ROWS / 2)
+		"floors":
+			for i in FLOORS.size():
+				list.append([FLOORS[i][0], "floor:%d" % i])
 		"chapters":
 			for i in CHAPTERS.size():
 				list.append([CHAPTERS[i][0], "chapter:%d" % i])
@@ -149,6 +171,10 @@ func _pick(what: String) -> void:
 	if what.begins_with("room:"):
 		_close()
 		main.goto_room(what.substr(5), "")
+		return
+	if what.begins_with("floor:"):
+		_close()
+		_goto_floor(int(what.substr(6)))
 		return
 	if what.begins_with("chapter:"):
 		_close()
@@ -219,6 +245,33 @@ func goto_step(i: int) -> void:
 	if main.world:
 		main.world.refresh_actors()
 	main.toast("[개발] %d / %d  %s" % [i + 1, Steps.STEPS.size(), s["n"]])
+
+
+## 층 i 로 순간이동 (FLOORS 순서)
+func _goto_floor(i: int) -> void:
+	var f: Array = FLOORS[i]
+	if f[2] == null:
+		await main.goto_room(f[1], "")
+	else:
+		await main.goto_at(f[1], f[2])
+	main.toast("[개발] " + f[0])
+
+
+## 지금 층에서 위(+1)/아래(-1) 층으로. 교실 안이면 그 교실이 있는 층을 기준으로 한다
+func _floor_step(d: int) -> void:
+	var id: String = main.world.room_id
+	var cur := FLOOR_ORDER.find(id)
+	if cur < 0:
+		var m := RegEx.create_from_string("^[fsa](\\d)_").search(id)
+		cur = int(m.get_string(1)) - 1 if m else 4
+	var nxt := clampi(cur + d, 0, FLOOR_ORDER.size() - 1)
+	if nxt == cur and FLOOR_ORDER.find(id) >= 0:
+		Snd.play("wrong")
+		return
+	for i in FLOORS.size():
+		if FLOORS[i][1] == FLOOR_ORDER[nxt]:
+			_goto_floor(i)
+			return
 
 
 ## 챕터 시작 지점으로: 앞 챕터의 인증·보스 플래그를 켜고 그 층 복도로 간다
